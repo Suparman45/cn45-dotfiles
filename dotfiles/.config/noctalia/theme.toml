@@ -1,0 +1,19 @@
+[theme]
+mode = "dark"
+source = "custom"            # change to "wallpaper" to make colors follow the wallpaper
+custom_palette = "candy"
+wallpaper_scheme = "m3-content"
+
+[theme.templates]
+enable_builtin_templates = true
+builtin_ids = ["qt", "kcolorscheme", "hyprland", "kitty", "alacritty"]
+
+[theme.templates.user.hyprland_lua]
+input_path  = "~/.config/noctalia/templates/hypr-color.lua"
+output_path = "~/.config/hypr/noctalia-colors.lua"
+post_hook   = "hyprctl reload"
+
+[theme.templates.user.kvantum]
+input_path  = "~/.local/share/cn45/kvantum/colors.template.ini"
+output_path = "~/.local/share/cn45/kvantum/colors.ini"
+post_hook   = "~/.local/bin/cn45 kvantum"

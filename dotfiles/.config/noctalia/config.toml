@@ -1,0 +1,66 @@
+# Note: changes made in the GUI are saved to settings.toml and OVERRIDE this file.
+
+[shell]
+polkit_agent = true
+clipboard_enabled = true
+clipboard_history_max_entries = 200
+
+[shell.panel]
+polkit_placement = "floating"
+
+[shell.screenshot]
+directory = "~/Pictures/Screenshots"
+filename_pattern = "screenshot_%Y-%m-%d_%H-%M-%S"
+save_to_file = true
+copy_to_clipboard = true
+freeze_screen = true
+
+[wallpaper]
+enabled = true
+fill_mode = "crop"
+directory = "~/Pictures/wallpapers"
+transition = ["fade", "wipe", "disc", "zoom", "honeycomb"]
+transition_duration = 900
+
+[audio]
+enable_overdrive = false
+enable_volume_sounds = false
+
+[brightness]
+enable_ddcutil = true          # external monitors (HDMI/DP) via DDC/CI
+minimum_brightness = 0.05
+
+[nightlight]
+enabled = true
+temperature_day = 4500
+temperature_night = 3200
+
+[location]
+custom_schedule = true
+sunset = "17:30"
+sunrise = "06:00"
+
+[idle]
+pre_action_fade_seconds = 2.0
+
+[idle.behavior.dim]
+timeout = 150
+action = "command"
+command = "brightnessctl -c backlight -s set 10%"
+resume_command = "brightnessctl -c backlight -r"
+enabled = true
+
+[idle.behavior.lock]
+timeout = 300
+action = "lock"
+enabled = true
+
+[idle.behavior.screen-off]
+timeout = 330
+action = "screen_off"
+enabled = true
+
+[idle.behavior.suspend]
+timeout = 1800
+action = "lock_and_suspend"
+enabled = true
