@@ -11,7 +11,7 @@ chmod +x ./install.sh
 - ./install.sh, install
 - ./install.sh --restore, revert configuration files (packages & services are not removed)
 
-After logging in: `noctalia msg templates-apply && cn45 doctor`
+After logging in: ```bash noctalia msg templates-apply && cn45 doctor ```
 
 ## Keybindings
 | Key | Action |
