@@ -3,6 +3,7 @@ uwsm
 noctalia
 noctalia-greeter
 app2unit
+xdg-terminal-exec
 xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk
 jq
