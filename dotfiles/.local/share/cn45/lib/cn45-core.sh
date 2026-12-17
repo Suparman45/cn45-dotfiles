@@ -54,7 +54,7 @@ export CN45_STATE_DIR="${CN45_STATE_DIR:-$XDG_STATE_HOME/cn45}"
 export CN45_LIB_DIR="${CN45_LIB_DIR:-$CN45_DATA_DIR/lib}"
 
 CN45_VERSION="unknown"
-if [[ -r "$HOME/VERSION" ]]; then
+if [[ -r "$CN45_DATA_DIR/VERSION" ]]; then
     read -r CN45_VERSION < "$CN45_DATA_DIR/VERSION" || true
 fi
 
