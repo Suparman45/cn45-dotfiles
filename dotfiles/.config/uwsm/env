@@ -1,0 +1,2 @@
+# UWSM: env.d/*.sh is loaded automatically by uwsm; do not source it again here.
+export APP2UNIT_SLICES='a=app-graphical.slice b=background-graphical.slice s=session-graphical.slice'

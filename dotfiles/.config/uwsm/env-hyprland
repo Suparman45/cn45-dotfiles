@@ -1,0 +1,70 @@
+# ========================================
+# UWSM Hyprland Environment
+# https://github.com/Suparman45
+# ========================================
+
+# -----------------------------
+# Toolkit Backends (Wayland/X11 fallback)
+# -----------------------------
+#export GDK_BACKEND=wayland,x11,*
+#export QT_QPA_PLATFORM=wayland;xcb
+#export CLUTTER_BACKEND=wayland
+
+# -----------------------------
+# Scaling & Display
+# -----------------------------
+export GDK_SCALE=1
+export QT_SCALE_FACTOR=1
+export QT_AUTO_SCREEN_SCALE_FACTOR=1
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+
+# -----------------------------
+# Disable Double VSYNC
+# -----------------------------
+export CLUTTER_VBLANK=False
+export vblank_mode=0
+
+# -----------------------------
+# Qt Appearance & Style
+# -----------------------------
+# CN45_QT_STYLE=Fusion if you want Qt colors to match Noctalia 100%
+export XCURSOR_THEME=catppuccin-mocha-red-cursors
+export XCURSOR_SIZE=24
+export QT_STYLE_OVERRIDE="${CN45_QT_STYLE:-kvantum}"
+export QT_QPA_PLATFORMTHEME=qt6ct
+export QT_QUICK_CONTROLS_STYLE=org.hyprland.style
+
+# -----------------------------
+# Application-Specific Settings
+# -----------------------------
+export MOZ_ENABLE_WAYLAND=1
+export MOZ_WEBRENDER=1
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+export _JAVA_AWT_WM_NONREPARENTING=1
+export SDL_VIDEODRIVER=wayland
+export _GLFW_USE_WAYLAND=1
+export GST_VAAPI_ALL_DRIVERS=1
+
+# -----------------------------
+# Input Method (Fcitx5)
+# -----------------------------
+export GTK_IM_MODULE=fcitx
+export QT_IM_MODULE=fcitx
+export INPUT_METHOD=fcitx
+export SDL_IM_MODULE=fcitx
+export GLFW_IM_MODULE=fcitx
+export XMODIFIERS='@im=fcitx'
+
+# -----------------------------
+# Hyprland Only
+# -----------------------------
+export HYPRLAND_NO_RT=1
+export HYPRLAND_LOG_WLR=0
+export HYPRLAND_DISABLE_SPLASH=1
+
+# -----------------------------
+# Aquamarine
+# -----------------------------
+export AQ_TRACE=0
+export AQ_MGPU_NO_EXPLICIT=1
+export AQ_NO_MODIFIERS=1
