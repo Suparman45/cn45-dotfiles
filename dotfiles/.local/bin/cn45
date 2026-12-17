@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# cn45: single entry point.  cn45 <run|ctrl|look|kvantum|shell|doctor|version> [args...]
+# https://github.com/Suparman45
+set -Eeuo pipefail
+
+export PREFIX="${PREFIX:-cn45}"
+CN45_DATA_DIR="${CN45_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/cn45}"
+export CN45_DATA_DIR
+export PATH="$CN45_DATA_DIR/lib:$PATH"
+
+_cn45_load() {
+    # shellcheck source=/dev/null
+    source "$CN45_DATA_DIR/lib/$1" || { printf '[cn45] FATAL: cannot source %s\n' "$1" >&2; exit 1; }
+}
+
+_cn45_usage() {
+    cat <<'USAGE'
+cn45: Hyprland + Noctalia engine
+
+  cn45 run <start module | app2unit args>   launch apps / bootstrap session
+  cn45 ctrl --<flag> [target]               power, volume, gamemode, clip, ...
+  cn45 look -w|-s <target>                  wallpaper, screenshots
+  cn45 kvantum                              rebuild the Kvantum theme
+  cn45 shell <install|update|remove|boreup> package & kernel helpers
+  cn45 doctor                               check dependencies and config
+  cn45 version
+USAGE
+}
+
+sub="${1:-help}"
+shift $(( $# ? 1 : 0 ))
+case "$sub" in
+    run|ctrl|look|doctor|kvantum|shell)
+        _cn45_load cn45-core.sh
+        _cn45_load "cn45-$sub.sh"
+        "cn45_${sub}_main" "$@"
+        ;;
+    version|-v|--version)
+        _cn45_load cn45-core.sh
+        echo "cn45 $CN45_VERSION"
+        ;;
+    help|-h|--help) _cn45_usage ;;
+    *) printf '[cn45] unknown command: %s\n' "$sub" >&2; _cn45_usage >&2; exit 2 ;;
+esac

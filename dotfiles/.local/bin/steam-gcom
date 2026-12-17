@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+
+# ========================================================
+# https://github.com/Suparman45
+# Steam launcher for low-end PCs
+# ========================================================
+
+# ==================================================
+# Gamescope Configuration
+# ==================================================
+
+WIDTH="1280"
+HEIGHT="720"
+
+OUTPUT_WIDTH="1920"
+OUTPUT_HEIGHT="1080"
+
+REFRESH_RATE="60"
+SCALER="stretch"
+
+MANGOAPP="" # --mangoapp
+
+# ==================================================
+# External Tools
+# ==================================================
+
+FGMOD_PATH="${HOME}/.local/share/goverlay/fgmod/fgmod"
+FGMOD_BIN=""
+
+if [[ -x "$FGMOD_PATH" ]]; then
+    FGMOD_BIN="$FGMOD_PATH"
+fi
+
+# ==================================================
+# Helper
+# ==================================================
+
+set_default() {
+    local VAR="$1"
+    local VALUE="$2"
+
+    if [[ -z "${!VAR+x}" ]]; then
+        export "$VAR=$VALUE"
+    fi
+}
+
+# ==================================================
+# Proton Settings
+# ==================================================
+
+set_default PROTON_USE_WINED3D 0   # 1 = disable DXVK (only for GPUs without Vulkan)
+set_default PROTON_USE_NTSYNC 1
+set_default PROTON_NO_ESYNC 0
+set_default PROTON_NO_FSYNC 0
+
+set_default PROTON_ENABLE_NVAPI 1
+set_default PROTON_HIDE_NVIDIA_GPU 0
+
+set_default PROTON_VERB waitforexitandrun
+
+# ==================================================
+# DXVK Settings
+# ==================================================
+
+set_default DXVK_LOG_LEVEL none
+set_default DXVK_STATE_CACHE 1
+set_default DXVK_HUD "fps,memory,version,api"
+
+# ==================================================
+# Performance Tweaks
+# ==================================================
+
+set_default __GL_THREADED_OPTIMIZATIONS 1
+set_default __GL_SHADER_DISK_CACHE_SKIP_CLEANUP 1
+
+set_default STAGING_SHARED_MEMORY 1
+set_default PROTON_HEAP_DELAY_FREE 1
+set_default PROTON_PRIORITY_HIGH 1
+
+# ==================================================
+# Input
+# ==================================================
+
+set_default XCURSOR_SIZE 42
+set_default SDL_JOYSTICK_HIDAPI 0
+
+# ==================================================
+# Enable GameMode
+# ==================================================
+
+if command -v cn45 >/dev/null 2>&1 && [[ "$(cn45 ctrl --gamemode status)" == off ]]; then
+    cn45 ctrl --gamemode on
+    trap 'cn45 ctrl --gamemode off' EXIT
+fi
+
+# ==================================================
+# Gamescope Launcher
+# ==================================================
+
+LAUNCH_CMD=(
+    gamescope
+    -w "$WIDTH"
+    -h "$HEIGHT"
+    -W "$OUTPUT_WIDTH"
+    -H "$OUTPUT_HEIGHT"
+    -S "$SCALER"
+    -r "$REFRESH_RATE"
+)
+
+if [[ -n "$MANGOAPP" ]]; then
+    LAUNCH_CMD+=("$MANGOAPP")
+fi
+
+LAUNCH_CMD+=(--)
+for w in game-performance gamemoderun; do
+    command -v "$w" >/dev/null 2>&1 && LAUNCH_CMD+=("$w")
+done
+
+# ==================================================
+# Optional FGMOD
+# ==================================================
+
+if [[ -n "$FGMOD_BIN" ]]; then
+    LAUNCH_CMD=("$FGMOD_BIN" "${LAUNCH_CMD[@]}")
+fi
+
+# ==================================================
+# Launch Game
+# ==================================================
+
+"${LAUNCH_CMD[@]}" "$@"
