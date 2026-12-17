@@ -1,0 +1,34 @@
+# ANSI colors, so it follows the terminal palette from Noctalia
+format = "$directory$git_branch$git_status$python$nodejs$rust$cmd_duration$line_break$character"
+add_newline = true
+
+[directory]
+style = "bold blue"
+truncation_length = 3
+truncate_to_repo = true
+
+[git_branch]
+symbol = " "
+style = "purple"
+format = "[$symbol$branch]($style) "
+
+[git_status]
+style = "yellow"
+
+[python]
+format = "[ $version]($style) "
+
+[nodejs]
+format = "[ $version]($style) "
+
+[rust]
+format = "[ $version]($style) "
+
+[cmd_duration]
+min_time = 2000
+format = "[ $duration]($style)"
+style = "bright-black"
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol = "[❯](bold red)"
