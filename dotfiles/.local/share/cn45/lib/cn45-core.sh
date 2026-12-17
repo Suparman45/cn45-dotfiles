@@ -54,7 +54,7 @@ export CN45_STATE_DIR="${CN45_STATE_DIR:-$XDG_STATE_HOME/cn45}"
 export CN45_LIB_DIR="${CN45_LIB_DIR:-$CN45_DATA_DIR/lib}"
 
 CN45_VERSION="unknown"
-if [[ -r "$CN45_DATA_DIR/VERSION" ]]; then
+if [[ -r "$HOME/VERSION" ]]; then
     read -r CN45_VERSION < "$CN45_DATA_DIR/VERSION" || true
 fi
 
@@ -219,7 +219,7 @@ cn45-notify() {
 }
 
 # cn45-hypr <lua-dispatcher> <legacy args...>
-# Hyprland >= 0.55 with a Lua config uses hl.dsp.* syntax; older versions use the legacy syntax.
+# Hyprland >= 0.55 dengan config Lua memakai sintaks hl.dsp.*; versi lama memakai yang lama.
 cn45-hypr() {
     local lua="$1"; shift
     [[ "$(hyprctl dispatch "$lua" 2>/dev/null)" == ok ]] && return 0
