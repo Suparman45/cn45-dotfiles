@@ -1,0 +1,14 @@
+{
+  "logo": { "type": "small", "padding": { "top": 1, "right": 3 } },
+  "display": { "separator": "  ", "color": { "keys": "blue" } },
+  "modules": [
+    "break",
+    { "type": "os",     "key": "os " },
+    { "type": "kernel", "key": "krn" },
+    { "type": "wm",     "key": "wm " },
+    { "type": "shell",  "key": "sh " },
+    { "type": "memory", "key": "ram" },
+    { "type": "uptime", "key": "up " },
+    { "type": "colors", "symbol": "circle" }
+  ]
+}
