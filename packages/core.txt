@@ -1,6 +1,7 @@
 hyprland
 uwsm
 noctalia
+noctalia-greeter
 app2unit
 xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk
