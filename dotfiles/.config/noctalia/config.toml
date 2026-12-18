@@ -31,7 +31,7 @@ enable_ddcutil = true          # external monitors (HDMI/DP) via DDC/CI
 minimum_brightness = 0.05
 
 [nightlight]
-enabled = true
+enabled = false
 temperature_day = 4500
 temperature_night = 3200
 
