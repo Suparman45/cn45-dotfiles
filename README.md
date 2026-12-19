@@ -50,7 +50,7 @@ Rebuild it with `cn45 kvantum`.
 ## Terminal
 - kitty & alacritty: transparency + blur, colors follow Noctalia.
 - fish: Starship prompt, neofetch-style summary (fastfetch) when the terminal opens, abbreviations `in`, `up`, `rm!`, `ff`.
-- `cn45 shell install|update|remove|boreup` (boreup is for the BORE kernel only).
+- `cn45 install|update|remove|boreup` (boreup is for the BORE kernel only).
 
 ## GTK 3/4 (nwg-look)
 Theme, icons, cursor and fonts are managed with `nwg-look`; Noctalia no longer overrides them.
