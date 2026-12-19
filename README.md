@@ -1,4 +1,4 @@
-# CN45 Dotfiles (Hyprland + Noctalia)
+# CN45 Dotfiles (UWSM + Hyprland + Noctalia)
 
 ```bash
 git clone https://github.com/Suparman45/cn45_dotfiles.git
