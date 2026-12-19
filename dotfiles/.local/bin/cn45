@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cn45: single entry point.  cn45 <run|ctrl|look|kvantum|shell|doctor|version> [args...]
+# cn45: single entry point.  cn45 <run|ctrl|look|kvantum|noct|install|update|remove|boreup|doctor|version> [args...]
 # https://github.com/Suparman45
 set -Eeuo pipefail
 
@@ -13,15 +13,30 @@ _cn45_load() {
     source "$CN45_DATA_DIR/lib/$1" || { printf '[cn45] FATAL: cannot source %s\n' "$1" >&2; exit 1; }
 }
 
+_cn45_pkg_cmd() {
+    if command -v paru >/dev/null 2>&1; then
+        printf '%s\n' "paru"
+    elif command -v yay >/dev/null 2>&1; then
+        printf '%s\n' "yay"
+    else
+        printf '%s\n' "sudo pacman"
+    fi
+}
+
 _cn45_usage() {
     cat <<'USAGE'
-cn45: Hyprland + Noctalia engine
+cn45: Hyprland + Umbriel + Noctalia engine
 
   cn45 run <start module | app2unit args>   launch apps / bootstrap session
   cn45 ctrl --<flag> [target]               power, volume, gamemode, clip, ...
   cn45 look -w|-s <target>                  wallpaper, screenshots
   cn45 kvantum                              rebuild the Kvantum theme
-  cn45 shell <install|update|remove|boreup> package & kernel helpers
+  cn45 noct <completions|config|dmenu|firefox-theme|msg|plugins|theme> [args...]
+                                            Noctalia CLI/helper (works in Hyprland & Umbriel)
+  cn45 install|-i <pkg...>                  install packages (paru/yay/pacman)
+  cn45 update|-U                            update system packages
+  cn45 remove|-r <pkg...>                   remove packages and unused dependencies
+  cn45 boreup [0|1]                         set kernel.sched_bore (default: 1)
   cn45 doctor                               check dependencies and config
   cn45 version
 USAGE
@@ -30,10 +45,44 @@ USAGE
 sub="${1:-help}"
 shift $(( $# ? 1 : 0 ))
 case "$sub" in
-    run|ctrl|look|doctor|kvantum|shell)
+    run|ctrl|look|doctor|kvantum)
         _cn45_load cn45-core.sh
         _cn45_load "cn45-$sub.sh"
         "cn45_${sub}_main" "$@"
+        ;;
+    install|-i)
+        if [ "$#" -eq 0 ]; then
+            printf '[cn45] install requires at least one package name\n' >&2
+            exit 2
+        fi
+        pkg_cmd="$(_cn45_pkg_cmd)"
+        $pkg_cmd -S --needed "$@"
+        ;;
+    update|-U)
+        pkg_cmd="$(_cn45_pkg_cmd)"
+        $pkg_cmd -Syu
+        ;;
+    remove|-r)
+        if [ "$#" -eq 0 ]; then
+            printf '[cn45] remove requires at least one package name\n' >&2
+            exit 2
+        fi
+        pkg_cmd="$(_cn45_pkg_cmd)"
+        $pkg_cmd -Rns "$@"
+        ;;
+    boreup)
+        val="${1:-1}"
+        case "$val" in
+            0|1) sudo sysctl -w "kernel.sched_bore=$val" ;;
+            *)
+                printf '[cn45] boreup expects 0 or 1, got: %s\n' "$val" >&2
+                exit 2
+                ;;
+        esac
+        ;;
+    noct)
+        _cn45_load cn45-core.sh
+        noct "$@"
         ;;
     version|-v|--version)
         _cn45_load cn45-core.sh
