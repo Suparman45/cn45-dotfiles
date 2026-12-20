@@ -97,6 +97,88 @@ bind("CTRL + PRINT",         look("-s full"))
 bind("CTRL + SHIFT + PRINT", look("-s all"))
 bind(mod .. " + SHIFT + C",  look("-s color"))
 
+-- ==========================================================================
+-- ◆ Native layouts (dwindle / master / scrolling / monocle), SUPER+ALT+...
+--   Switcher lives in settings.lua (cn.layout); only native dispatchers here.
+-- ==========================================================================
+do
+  local L = cn.layout
+  if L then
+    local m = mod .. " + ALT + "
+    local held = { repeating = true }
+    local function lay(msg) return hl.dsp.layout(msg) end
+    local function set(name) return function() L.set(name) end end
+    local function col_move(dir)
+      return function()
+        if L.current() == "scrolling" then
+          hl.dispatch(hl.dsp.layout("swapcol " .. (dir == "left" and "l" or "r")))
+        else
+          hl.dispatch(hl.dsp.window.swap({ direction = dir }))
+        end
+      end
+    end
+
+    -- Pilih / cycle layout native
+    bind(m .. "SPACE", function() L.cycle() end)
+    bind(m .. "D", set("dwindle"))
+    bind(m .. "M", set("master"))
+    bind(m .. "S", set("scrolling"))
+    bind(m .. "O", set("monocle"))          -- mOnocle (satu jendela)
+
+    -- Fokus & pindah window/kolom (HJKL atau tombol arah)
+    local function focus(dir) return hl.dsp.focus({ direction = dir }) end
+    bind(m .. "H", focus("left"))
+    bind(m .. "L", focus("right"))
+    bind(m .. "K", focus("up"))
+    bind(m .. "J", focus("down"))
+    bind(m .. "LEFT",  focus("left"))
+    bind(m .. "RIGHT", focus("right"))
+    bind(m .. "UP",    focus("up"))
+    bind(m .. "DOWN",  focus("down"))
+
+    bind(m .. "SHIFT + H", col_move("left"))
+    bind(m .. "SHIFT + L", col_move("right"))
+    bind(m .. "SHIFT + LEFT",  col_move("left"))
+    bind(m .. "SHIFT + RIGHT", col_move("right"))
+    bind(m .. "SHIFT + K", hl.dsp.window.move({ direction = "up" }))
+    bind(m .. "SHIFT + J", hl.dsp.window.move({ direction = "down" }))
+    bind(m .. "SHIFT + UP",   hl.dsp.window.move({ direction = "up" }))
+    bind(m .. "SHIFT + DOWN", hl.dsp.window.move({ direction = "down" }))
+
+    -- Scrolling: consume/expel, lebar kolom, center, geser strip
+    bind(m .. "COMMA",  lay("consume"))
+    bind(m .. "PERIOD", lay("expel"))
+    bind(m .. "R",       lay("colresize +conf"))
+    bind(m .. "SHIFT + R", lay("colresize -conf"))
+    bind(m .. "EQUAL", lay("colresize +0.05"), held)
+    bind(m .. "MINUS", lay("colresize -0.05"), held)
+    bind(m .. "C",     lay("center"))
+    bind(m .. "PAGE_UP",   lay("move -col"), held)
+    bind(m .. "PAGE_DOWN", lay("move +col"), held)
+
+    -- Dwindle: tukar arah split
+    bind(m .. "T", lay("togglesplit"))
+
+    -- Master: tambah / kurangi master
+    bind(m .. "BRACKETLEFT",  lay("removemaster"))
+    bind(m .. "BRACKETRIGHT", lay("addmaster"))
+
+    -- Window groups (tabbed native), padanan tab group Umbriel
+    bind(m .. "W",            hl.dsp.group.toggle())
+    bind(m .. "CTRL + LEFT",  hl.dsp.group.prev())
+    bind(m .. "CTRL + RIGHT", hl.dsp.group.next())
+    bind(m .. "CTRL + SHIFT + LEFT",  hl.dsp.group.move_window({ forward = false }))
+    bind(m .. "CTRL + SHIFT + RIGHT", hl.dsp.group.move_window({ forward = true }))
+
+    -- Cycle window sesuai urutan layout (termasuk monocle)
+    bind(m .. "TAB",         hl.dsp.window.cycle_next({ tiled = true }), held)
+    bind(m .. "SHIFT + TAB", hl.dsp.window.cycle_next({ tiled = true, next = false }), held)
+
+    -- Maximize (padanan window-toggle-maximize Umbriel)
+    bind(m .. "F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }))
+  end
+end
+
 -- ◆ Optional: hypremoji (~/.config/hypremoji). A missing module must not break binds.
 do
   local cfg = os.getenv("XDG_CONFIG_HOME") or (cn.home .. "/.config")

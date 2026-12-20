@@ -24,6 +24,9 @@ _look_ipc() {
 
 set_wallpaper() {
     local img="${1:-}"
+    if [[ "$img" == "~/"* ]]; then
+        img="$HOME/${img#\~/}"
+    fi
     if [[ -z "$img" || ( "$img" != color:* && ! -f "$img" ) ]]; then
         _look_err "Wallpaper not found: ${img:-<empty>}"
         return 1

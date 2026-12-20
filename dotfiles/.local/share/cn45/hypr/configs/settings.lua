@@ -1,26 +1,80 @@
 -- ==========================================================================
--- Settings: input, layouts, misc behaviour
+-- Settings: input, native layouts, misc behaviour
 -- https://github.com/Suparman45
 -- ==========================================================================
 local cn = require("cn45")
 
 cn.config({
   general = {
-    layout = "dwindle",              -- "dwindle" or "master"
+    -- Native Hyprland layouts only: dwindle | master | scrolling | monocle
+    -- Cycle/direct switch: SUPER + ALT + SPACE / D / M / S / O (keybinds.lua)
+    layout = "dwindle",
     allow_tearing = false,
     extend_border_grab_area = 15,
     hover_icon_on_border = true,
   },
 
+  -- ◆ Layout native: dwindle ------------------------------------------------
   dwindle = {
     preserve_split = true,
     force_split = 2,                 -- new windows open right/bottom
+    smart_split = false,
+    smart_resizing = true,
+    use_active_for_splits = true,
+    default_split_ratio = 1.0,       -- even 50/50 split
+    split_bias = 0,
+    precise_mouse_move = true,
   },
 
+  -- ◆ Layout native: master -------------------------------------------------
   master = {
     new_status = "master",
     new_on_top = true,
+    new_on_active = "none",
     mfact = 0.5,
+    orientation = "left",
+    smart_resizing = true,
+    drop_at_cursor = true,
+    always_keep_position = false,
+    focus_master_on_close = true,
+    allow_small_split = false,
+  },
+
+  -- ◆ Layout native: scrolling ----------------------------------------------
+  scrolling = {
+    fullscreen_on_one_column = true,
+    column_width = 0.5,
+    focus_fit_method = 1,            -- 0 center | 1 fit | 2 clamped center
+    follow_focus = 1,                -- focus may move the strip
+    follow_min_visible = 0.4,
+    explicit_column_widths = "0.333, 0.5, 0.667, 1.0",
+    wrap_focus = true,
+    wrap_swapcol = true,
+    direction = "right",
+  },
+
+  -- ◆ Native window groups (tabbed containers, like Umbriel tab groups) ------
+  group = {
+    auto_group = false,
+    insert_after_current = true,
+    focus_removed_window = true,
+    drag_into_group = 1,
+    merge_groups_on_drag = true,
+    merge_groups_on_groupbar = true,
+    group_on_movetoworkspace = false,
+    groupbar = {
+      enabled = true,
+      disable_when_only = true,
+      render_titles = true,
+      scrolling = true,
+      middle_click_close = true,
+      height = 24,
+      font_size = 10,
+      gaps_out = 2,
+      gaps_in = 2,
+      rounding = 6,
+      gradients = false,
+    },
   },
 
   input = {
@@ -99,4 +153,55 @@ cn.config({
 if type(hl.gesture) == "function" then
   local ok, err = pcall(hl.gesture, { fingers = 3, direction = "horizontal", action = "workspace" })
   if not ok then cn.log("WARN", "hl.gesture rejected: " .. tostring(err)) end
+end
+
+-- ==========================================================================
+-- ◆ Native layout switcher: dwindle -> master -> scrolling -> monocle.
+--   Uses only built-in Hyprland layouts; no custom hl.layout.register module.
+--   Workspace rules with `layout = ...` (workspaces.lua) still override the
+--   global default set here.
+-- ==========================================================================
+do
+  local order = { "dwindle", "master", "scrolling", "monocle" }
+  local valid = {}
+  for _, name in ipairs(order) do valid[name] = true end
+
+  local function current_layout()
+    local ok, ws = pcall(hl.get_active_workspace)
+    if ok and type(ws) == "table" and type(ws.tiled_layout) == "string" then
+      if valid[ws.tiled_layout] then return ws.tiled_layout end
+    end
+    local okc, val = pcall(hl.get_config, "general.layout")
+    if okc and type(val) == "string" and valid[val] then return val end
+    return "dwindle"
+  end
+
+  local function set_layout(name)
+    if not valid[name] then return false end
+    local ok, err = pcall(hl.config, { ["general.layout"] = name })
+    if not ok then
+      cn.log("ERROR", "layout '" .. tostring(name) .. "' failed: " .. tostring(err))
+      return false
+    end
+    -- Notifications go through Noctalia (cn45 layout notify -> cn45-notify),
+    -- never Hyprland's built-in notification overlay.
+    cn.sh("cn45 layout notify " .. name)
+    return true
+  end
+
+  local function cycle_layout()
+    local cur = current_layout()
+    local nxt = order[1]
+    for i, name in ipairs(order) do
+      if name == cur then nxt = order[(i % #order) + 1] break end
+    end
+    return set_layout(nxt)
+  end
+
+  cn.layout = {
+    order = order,
+    current = current_layout,
+    set = set_layout,
+    cycle = cycle_layout,
+  }
 end

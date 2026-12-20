@@ -1,4 +1,12 @@
-# CN45 Dotfiles (UWSM + Hyprland + Noctalia)
+# CN45 Dotfiles
+
+**Version 1.5** · UWSM + Hyprland / Umbriel + Noctalia
+
+Arch Linux dotfiles for UWSM-managed **Hyprland** and **Umbriel** sessions. Both compositors share the `cn45` engine and **Noctalia** as the shell, notification daemon, wallpaper/screenshot tool and theming source.
+
+See [changelog](changelog) for the full list of additions, changes and fixes in 1.5.
+
+## Install
 
 ```bash
 git clone https://github.com/Suparman45/cn45_dotfiles.git
@@ -6,58 +14,200 @@ cd cn45_dotfiles
 chmod +x ./install.sh
 ./install.sh
 ```
-## Notes
-- ./install.sh --dry-run, preview the plan
-- ./install.sh, install
-- ./install.sh --restore, revert configuration files (packages & services are not removed)
 
-After logging in: 
-```bash 
-noctalia msg templates-apply && cn45 doctor
+`./install.sh` installs packages from `packages/*.txt`, deploys `dotfiles/` to `$HOME` with backups, enables the session services and builds the Kvantum theme.
+
+| Option | Description |
+|---|---|
+| `--dry-run` | Preview the installation plan without changing anything |
+| `--no-packages` | Deploy configuration only |
+| `--no-apps` | Skip optional applications (`apps.txt`) |
+| `--no-chaotic` | Do not add the Chaotic-AUR repository |
+| `--helper=paru\|yay` | AUR helper to install (default `paru`) |
+| `--no-services` | Do not enable systemd services or `i2c-dev` |
+| `--yes`, `-y` | Skip confirmation prompts |
+| `--restore` | Restore files from the latest backup (packages/services are not removed) |
+
+Backups are stored in `~/.local/state/cn45/backups/`. Existing machine-specific files (`.config/hypr/monitors.lua`, `.config/hypr/workspaces.lua`, `.config/hypr/noctalia.lua`, `.config/noctalia/.face`) and nwg-look GTK choices are kept.
+
+After logging out, choose **Hyprland (uwsm-managed)** or **Umbriel (uwsm-managed)** in the display manager, then run:
+
+```bash
+noctalia msg templates-apply
+cn45 doctor
+cn45 version
 ```
 
+## What's new in 1.5
+
+- **Hyprland + Umbriel support** through one shared `cn45` engine and a UWSM environment mirrored for Umbriel.
+- **Native layout switching** with Noctalia toast notifications: Hyprland `dwindle / master / scrolling / monocle`, Umbriel `scrolling / dwindle / master / stacking`.
+- **`cn45 layout [status|cycle|<layout>]`** as the single layout switcher for both sessions.
+- **HJKL and arrow-key layout controls**, plus tab groups, focus/move, resize, consume/expel and master controls.
+- **Noctalia ↔ compositor color sync**, including the built-in `umbriel` template and automatic reload.
+- **Direct package commands** (`cn45 install|update|remove|boreup`); the old `cn45 shell` command has been removed.
+- Fixes for theme overrides, layout application, notification payloads, shell configuration and config validation (see [changelog](changelog)).
+
+## Project structure
+
+| Path | Purpose |
+|---|---|
+| `install.sh` | Installer, backup/restore and package setup |
+| `dotfiles/` | Files deployed to `$HOME` (`.config/`, `.local/`, shell rc files) |
+| `dotfiles/.local/bin/cn45` | Main CLI dispatcher |
+| `dotfiles/.local/share/cn45/` | Shared engine: bash libraries, Hyprland Lua modules, Umbriel includes, Kvantum assets, `VERSION` |
+| `dotfiles/.config/umbriel/config.toml` | Umbriel entrypoint and include list |
+| `dotfiles/.config/noctalia/` | Declarative theme, palettes and custom Hyprland color template |
+| `dotfiles/.config/uwsm/` | UWSM environment files for Hyprland and Umbriel |
+| `packages/core.txt`, `theme.txt`, `apps.txt` | Package lists |
+| `changelog` | Release notes |
+
+## Sessions and UWSM
+
+- **Hyprland**: `~/.config/hypr/hyprland.lua` loads `~/.local/share/cn45/hypr/land.lua`, which loads machine modules (`monitors.lua`, `workspaces.lua`) and the engine `loader.lua`. The loader applies `env`, `settings`, `style`, `animations`, `winrules`, `gamemode` and `keybinds`. Personal overrides go in `~/.config/cn45/hypr.d/*.lua`.
+- **Umbriel**: `~/.config/umbriel/config.toml` includes the engine files under `~/.local/share/cn45/umbriel/` (`settings.toml`, `env.toml`, `style.toml`, `winrules.toml`, `keybinds.toml`), followed by optional personal overrides in `~/.config/cn45/umbriel.toml` and generated `noctalia.toml` last.
+- **UWSM environment**: `~/.config/uwsm/env-hyprland` and `~/.config/uwsm/env-umbriel` provide the session environment before the compositor starts. `env-umbriel` mirrors the variables from `umbriel/env.toml` (Hyprland/Aquamarine-specific variables excluded) so systemd user services start with the same environment. `uwsm/env.d/*.sh` is loaded automatically.
+- Both sessions start the same bootstrap via `cn45 run start autorun` (environment, GTK, cursor, Fcitx5 and Noctalia).
+
+## `cn45` engine
+
+`cn45` is the single entry point in `~/.local/bin/cn45`:
+
+| Command | Description |
+|---|---|
+| `cn45 run start <module>` | Bootstrap or launch: `autorun`, `term`, `browser`, `editor`, `fileman`, `mail`, `launcher`, `secure`; also `cn45 run -e <file>` and app launcher args |
+| `cn45 ctrl --<flag> [target]` | Refresh session, fullscreen/bars, gamemode, optimize, clipboard, control center, night light, updates, brightness, volume, power/profile controls |
+| `cn45 look -w <target>` | Wallpaper: `random`, `next`, `prev`, `get`, `set <img>`, `gallery` |
+| `cn45 look -s <target>` | Screenshot: `area`, `edit`, `window`, `full`, `all`, `draw`; `color` for color picker |
+| `cn45 layout [status\|cycle\|<layout>]` | Query or switch the active compositor's native layout and show the Noctalia toast |
+| `cn45 kvantum` | Rebuild the Kvantum theme from the current Noctalia palette |
+| `cn45 install\|-i <pkg...>` | Install packages with `paru`/`yay`/`pacman` |
+| `cn45 update\|-U` | Update system packages |
+| `cn45 remove\|-r <pkg...>` | Remove packages and unused dependencies |
+| `cn45 boreup [0\|1]` | Set `kernel.sched_bore` (BORE kernel only; default `1`) |
+| `cn45 noct <...>` | Noctalia CLI/helper bridge (`completions`, `config`, `dmenu`, `firefox-theme`, `msg`, `plugins`, `theme`) |
+| `cn45 doctor` | Check dependencies, session, theme/template state and live compositor health |
+| `cn45 version` | Print the installed version (`cn45 1.5`) |
+
+Package management uses the direct subcommands above. `cn45 shell` is no longer available and exits with `unknown command: shell`.
+
+## Native layouts and Noctalia notifications
+
+Only layouts native to each compositor are supported. Niri, Scroll, i3 and the old custom `lua:fusion` layout module are not used.
+
+| Compositor | Native layouts | Cycle order | How it applies | Tuning file |
+|---|---|---|---|---|
+| Hyprland | `dwindle`, `master`, `scrolling`, `monocle` | `dwindle → master → scrolling → monocle` | `hl.config({ ["general.layout"] = ... })` (in-process) or `hyprctl eval` from CLI | `~/.local/share/cn45/hypr/configs/settings.lua` |
+| Umbriel | `scrolling`, `dwindle`, `master`, `stacking` | `dwindle → master → scrolling → stacking` | `umbriel msg workspace-set-layout <mode>` on the active workspace | `~/.local/share/cn45/umbriel/settings.toml` |
+
+- `cn45 layout status` reads the current layout (`hyprctl activeworkspace -j` / `umbriel workspaces` focused workspace).
+- `cn45 layout <layout>` validates the mode against the active compositor; unsupported modes are rejected with exit code `1` (for example `monocle` on Umbriel).
+- Every layout change shows a **Noctalia** toast through `cn45-notify`: title `Layout: <Label>`, short description, Tabler icon, `1800 ms` timeout and `low` urgency. No compositor-native notification is used.
+- `cn45-notify <title> [body] [timeout_ms] [icon] [urgency]` sends a JSON payload (`app_name`, `summary`, `body`, `urgency`, `timeout_ms`, `icon`) via `jq` to `noctalia msg notification-show`, then falls back to positional `notification-show`, then `notify-send`.
+- Hyprland's `cn.layout.set()` calls `cn45 layout notify <layout>`. Umbriel layout keybinds spawn `cn45 layout ...` so layout change and toast happen together.
+- Icons: `layout-grid` (dwindle), `layout-sidebar-right` (master), `layout-columns` (scrolling), `window-maximize` (monocle), `stack-2` (stacking).
+
+### Layout keybindings (`Super+Alt` layer)
+
+| Action | Keys |
+|---|---|
+| Cycle layout | `Super+Alt+Space` |
+| Dwindle / Master / Scrolling | `Super+Alt+D` / `Super+Alt+M` / `Super+Alt+S` |
+| Monocle (Hyprland only) | `Super+Alt+O` |
+| Stacking (Umbriel only) | `Super+Alt+B` |
+| Focus left / right / up / down | `Super+Alt+H/L/K/J` or `Super+Alt+←/→/↑/↓` |
+| Move/swap column left / right | `Super+Alt+Shift+H/L` or `Super+Alt+Shift+←/→` |
+| Move window up / down | `Super+Alt+Shift+K/J` or `Super+Alt+Shift+↑/↓` |
+| Toggle tab/group | `Super+Alt+W` |
+| Previous / next tab | `Super+Alt+Ctrl+←` / `Super+Alt+Ctrl+→` |
+| Move tab backward / forward | `Super+Alt+Ctrl+Shift+←` / `Super+Alt+Ctrl+Shift+→` |
+| Cycle window next / previous | `Super+Alt+Tab` / `Super+Alt+Shift+Tab` |
+| Scrolling consume/expel, center, resize | `Super+Alt+Comma` / `Period`, `C`, `R` / `Shift+R`, `Equal` / `Minus` |
+| Scroll strip | `Super+Alt+Page_Up` / `Page_Down` |
+| Dwindle toggle split | `Super+Alt+T` |
+| Master count decrease / increase | `Super+Alt+[` / `Super+Alt+]` |
+| Maximize window | `Super+Alt+F` |
+
+Hyprland also has workspace layout rules in `workspaces.lua`; Umbriel supports per-workspace `[workspace.layout]` overrides in `~/.config/cn45/umbriel.toml`. See the keybind files for every layout-specific binding (`hypr/configs/keybinds.lua` and `umbriel/keybinds.toml`).
+
 ## Keybindings
+
+### Session, apps and windows
+
 | Key | Action |
 |---|---|
-| Print / Alt+Print | area screenshot |
-| Shift+Print | area + annotate |
-| Super+Print | window |
-| Ctrl+Print / Ctrl+Shift+Print | active monitor / all monitors |
-| Super+Shift+C | color picker |
-| Super+Ctrl+G / C / Left / Right | wallpaper gallery / random / previous / next |
-| Media keys, or Super + = / - | volume |
-| Brightness keys, or Super+Shift + = / - | brightness |
-| Super+Shift+N | night light |
-| Super+V | clipboard |
-| Super+D / Super+C | launcher / control center |
+| `Super+Return` / `Super+B` / `Super+K` / `Super+E` | Terminal / browser / editor / file manager |
+| `Alt+Ctrl+M` / `Alt+Ctrl+Return` | Mail / Alacritty |
+| `Super+D` / `Super+C` / `Super+V` | Launcher / control center / clipboard |
+| `Super+Q` / `Alt+Ctrl+Space` | Close window / toggle floating |
+| `Super+F` / `Super+M` | Fullscreen (auto-hide bars) / maximize |
+| `Super+Shift+R` | Refresh shell and reload compositor without closing windows |
+| `Super+Shift+G` | Toggle gamemode |
+| `Super+Shift+P` | Cycle power profile |
+| `Super+Shift+O` | System optimize |
+| `Super+O` | Security panel (`suparman45/cn45-security` plugin) |
+| `Super+Shift+L` / `Super+Shift+S` | Lock / freeze (hibernate) |
+| `Super+Shift+Q` / `Super+End` | Log out / power menu |
+| `Super+Arrow` | Focus window in direction |
+| `Alt+Ctrl+Arrow` | Move window in direction |
+
+### Workspaces, scratchpad and mouse
+
+| Key | Action |
+|---|---|
+| `Super+1…0` | Switch to workspace 1–10 |
+| `Alt+Shift+1…0` | Move window to workspace 1–10 |
+| `Alt+Ctrl+1…0` | Move window silently to workspace 1–10 |
+| `Super+scroll` | Previous / next workspace |
+| `Alt+Ctrl+S` | Toggle special workspace (Hyprland) / scratchpad (Umbriel) |
+| `Super+Shift+Space` / `Super+Ctrl+Space` / `Super+Tab` | Umbriel scratchpad: move to / restore from / focus next |
+
+### Screenshots, wallpaper and media
+
+| Key | Action |
+|---|---|
+| `Print` / `Alt+Print` | Area screenshot |
+| `Shift+Print` | Area screenshot + annotate |
+| `Super+Print` | Window screenshot |
+| `Ctrl+Print` / `Ctrl+Shift+Print` | Active monitor / all monitors |
+| `Super+Shift+C` | Color picker |
+| `Super+Ctrl+G` / `Super+Ctrl+C` | Wallpaper gallery / random |
+| `Super+Ctrl+←` / `Super+Ctrl+→` | Previous / next wallpaper |
+| Media keys, or `Super+=` / `Super+-` | Volume |
+| Brightness keys, or `Super+Shift+=` / `Super+Shift+-` | Brightness |
+| `Super+Shift+N` | Night light |
 
 ## Theming
-Change colors in Noctalia Settings, or set `source = "wallpaper"` in `~/.config/noctalia/theme.toml`.
-Kvantum takes its widget shapes from KvArcDark/KvArc and only its palette colors from Noctalia,
-so some parts do not match exactly. For accurate Qt colors, set `CN45_QT_STYLE=Fusion`
-in `~/.config/uwsm/env` and change `style=` in `qt6ct.conf`.
 
-## Kvantum
-Everything lives in `~/.local/share/cn45/kvantum/`; `~/.config/Kvantum/Noctalia` is only a link.
-Rebuild it with `cn45 kvantum`.
+Noctalia is the single source of colors for the desktop, terminals, Qt/Kvantum and Umbriel.
 
-## Shell files
-`.bash_profile`, `.bashrc`, `.profile`, `.zshrc` and `.gtkrc-2.0` are installed too (old ones are backed up).
-- `.bashrc`: non-interactive shells are no longer redirected to fish.
-- `.bash_profile`: now loads `.profile`, so uwsm autostart works.
-- GTK 2/3/4 use Tokyonight-Dark, which you can change with nwg-look.
+- `~/.config/noctalia/theme.toml` is the declarative theme: `mode = "dark"`, `shell_mode = "dark"`, wallpaper-derived colors (`source = "wallpaper"`, `wallpaper_scheme = "soft"`, `custom_palette = "soft-candy"`), `pure_black_dark = true`.
+- Built-in templates enabled: `alacritty`, `btop`, `foot`, `gtk3`, `gtk4`, `hyprland`, `kcolorscheme`, `kitty`, `luciole`, `qt`, `umbriel`.
+- Custom templates: `hyprland_lua` generates `~/.config/hypr/noctalia-colors.lua` (and reloads Hyprland only when it is running, so it is safe under Umbriel); `kvantum` generates `~/.local/share/cn45/kvantum/colors.ini` and rebuilds the Kvantum theme.
+- **Umbriel template**: the built-in `umbriel` template writes `~/.config/umbriel/noctalia.toml` and keeps `"noctalia.toml"` as the last entry in `[include.optional].files` of `~/.config/umbriel/config.toml`. Do not add a user `umbriel` template; `cn45 doctor` checks for this and for unrendered placeholders.
+- Changes made in the Noctalia GUI (`~/.local/state/noctalia/settings.toml`) override `theme.toml`. Keep `[theme]` and `[theme.templates].builtin_ids` out of `settings.toml` so the declarative theme stays authoritative; `cn45 doctor` warns about such overrides.
+- Apply theme changes with `noctalia msg templates-apply` (the Kvantum post-hook runs automatically) or rebuild manually with `cn45 kvantum`.
 
-## Terminal
-- kitty & alacritty: transparency + blur, colors follow Noctalia.
-- fish: Starship prompt, neofetch-style summary (fastfetch) when the terminal opens, abbreviations `in`, `up`, `rm!`, `ff`.
-- `cn45 install|update|remove|boreup` (boreup is for the BORE kernel only).
+### Kvantum and Qt
 
-## GTK 3/4 (nwg-look)
-Theme, icons, cursor and fonts are managed with `nwg-look`; Noctalia no longer overrides them.
-Want GTK colors to follow Noctalia? Add `"gtk3", "gtk4"` to `builtin_ids` in `theme.toml`.
+Kvantum assets live in `~/.local/share/cn45/kvantum/`; `~/.config/Kvantum/Noctalia` is a relative symlink to `../../.local/share/cn45/kvantum/Noctalia`. Widget shapes come from KvArcDark/KvArc and only the palette colors come from Noctalia, so some details may not match exactly. For exact Qt colors, set `CN45_QT_STYLE=Fusion` in the UWSM environment (`~/.config/uwsm/env-hyprland` / `env-umbriel` or `uwsm/env.d`) and change `style=` in `qt6ct.conf`/`qt5ct.conf`.
+
+qt5ct/qt6ct color scheme paths use `~` (not `@HOME@`) for portability.
+
+### GTK 3/4 (nwg-look)
+
+Theme, icons, cursor and fonts are managed with `nwg-look` (GTK 2/3/4 use `Tokyonight-Dark`, `Sweet-Rainbow`, `catppuccin-mocha-red-cursors`, `Adwaita Sans 11`). The Noctalia `gtk3`/`gtk4` templates generate `noctalia.css` / `noctalia-extensions.css`, imported from `gtk.css`, so widget accent colors follow Noctalia while the GTK theme chrome stays under nwg-look's control.
+
+## Terminal and shell files
+
+- `kitty`, `alacritty` and `foot`: transparency/blur and colors follow Noctalia; `btop` uses the generated `noctalia.theme`.
+- `fish`: Starship prompt, adaptive `fastfetch` greeting, `eza` aliases (`ls`, `ll`, `la`), abbreviations `in`, `up`, `rm!`, `ff`, and `cn45` completion including layout modes.
+- `.bash_profile` (loads `.profile` so UWSM autostart works), `.bashrc` (non-interactive shells are not redirected to fish), `.profile`, `.zshrc` and `.gtkrc-2.0` are installed with backups.
 
 ## More notes
-- Settings made in the Noctalia GUI (`settings.toml`) override the `.toml` files here.
-- HDMI monitor brightness requires DDC/CI to be enabled in the monitor menu, then log in again.
+
+- `cn45 doctor` validates dependencies, compositor session, Noctalia/Umbriel config, template state and live config errors. Optional missing packages and a deliberate `settings.toml` theme override appear as warnings.
+- HDMI monitor brightness requires DDC/CI enabled in the monitor menu; the installer adds `i2c-dev` and the user to the `i2c` group, then log in again.
 - `aurmc` calls `aur-malware-check`, which is not included.
 - The `Super+O` panel requires the `suparman45/cn45-security` plugin.
+- Layout keys differ by compositor only for the extra mode: `Super+Alt+O` = monocle on Hyprland, `Super+Alt+B` = stacking on Umbriel.

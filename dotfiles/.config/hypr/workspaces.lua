@@ -1,1 +1,9 @@
-
+-- Per-workspace rules (opsional). Layout native yang didukung Hyprland:
+-- dwindle, master, scrolling, monocle. Contoh (hapus komentar bila dipakai):
+--
+-- hl.workspace_rule({ workspace = "1", layout = "dwindle" })
+-- hl.workspace_rule({ workspace = "2", layout = "master", layout_opts = { orientation = "left" } })
+-- hl.workspace_rule({ workspace = "3", layout = "scrolling", layout_opts = { direction = "right" } })
+-- hl.workspace_rule({ workspace = "4", layout = "monocle" })
+--
+-- Aturan di sini menimpa general.layout (SUPER+ALT+SPACE) untuk workspace tsb.

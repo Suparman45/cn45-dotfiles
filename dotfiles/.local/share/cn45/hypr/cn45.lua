@@ -4,7 +4,7 @@
 -- ==========================================================================
 local M = {}
 
-M.version = "1.0"
+M.version = "1.5"
 M.prefix  = "cn45"   -- fixed on purpose: the bash side refuses any other prefix
 
 M.home       = os.getenv("HOME") or ("/home/" .. (os.getenv("USER") or ""))
@@ -32,7 +32,7 @@ end
 function M.notify(text, ms)
   local n = hl and hl.notification
   if type(n) == "table" and type(n.create) == "function" then
-    local ok = pcall(n.create, { text = text, duration = ms or 5000 })
+    local ok = pcall(n.create, { text = text, timeout = ms or 5000 })
     if ok then return end
   end
   M.log("WARN", text)

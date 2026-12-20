@@ -1,0 +1,120 @@
+# ==========================================================================
+# Settings: input, layouts, workspaces, misc behaviour (Umbriel)
+# https://github.com/Suparman45
+# Padanan dari hypr/configs/settings.lua untuk sesi Umbriel.
+# Override pribadi: ~/.config/cn45/umbriel.toml
+# ==========================================================================
+
+[general]
+# Jalankan bootstrap yang sama dengan hook hyprland.start:
+# env, GTK, cursor, fcitx5, lalu Noctalia.
+autostart = ["cn45 run start autorun"]
+mod_key = "Super"
+xwayland = true
+xwayland_native_resolution = true    # padanan force_zero_scaling; X11 tetap tajam
+xwayland_xsettings = true
+show_cheatsheet = false              # jangan muncul tiap login
+focus_on_activate = false
+attach_modal_dialogs = true
+honor_restored_maximize = false
+
+# ----------------------------------------------------------
+# Input
+# ----------------------------------------------------------
+[input]
+client_window_drag = true            # Mod+drag = pindah, Mod+kanan-drag = resize
+window_drag_toggle = "none"
+mod_right_double_click = "none"
+tiled_edge_resize = false
+middle_click_paste = false
+
+[input.keyboard]
+layout = "us"
+variant = ""
+model = ""
+options = ""
+repeat_rate = 50
+repeat_delay = 300
+numlock_toggle = true
+track_layout = "global"
+
+# Follow mouse = 1 di Hyprland; "sloppy" adalah padanan terdekat.
+[input.focus]
+follows_mouse = "sloppy"
+hover_raises = true
+refocus_raises = true
+
+[input.touchpad]
+disable_while_typing = true
+natural_scroll = true
+tap = true
+tap_and_drag = true
+drag_lock = "off"
+
+[input.touch]
+enabled = true
+
+[input.tablet]
+enabled = true
+left_handed = false
+
+[input.cursor]
+theme = "catppuccin-mocha-red-cursors"
+size = 24
+hardware_cursor = true
+follows_focus = false
+warp_on_open = false
+hide_when_typing = true              # hide_on_key_press
+hide_timeout_ms = 5000               # inactive_timeout = 5
+hide_on_touch = true
+
+# ----------------------------------------------------------
+# Layout native Umbriel: scrolling | dwindle | master | stacking
+# ----------------------------------------------------------
+[layout]
+mode = "dwindle"
+gap = 8
+extent_presets = [0.333, 0.5, 0.667, 1.0]
+new_exits_fullscreen = []
+client_maximize = "column"
+
+[layout.dwindle]
+preserve_split = true
+new_toward_cursor = false
+
+[layout.master]
+default_width_fraction = 0.5
+new_becomes_master = true            # master.new_status = "master"
+new_on_top = true
+position = "left"
+
+[layout.scrolling]
+default_extent_fraction = 0.5
+center_focused = "never"             # never | always | on_overflow
+center_underfull_strip = true
+center_on_overview_select = true
+scroll_step = 60
+
+[layout.stacking]
+drop_zones = true
+
+[layout.tabs]
+default_display = "normal"
+new_tab_position = "after_active"
+middle_click_closes = true
+scroll_switches_tabs = true
+wrap_focus = true
+
+# Layout per-workspace (opsional), taruh di ~/.config/cn45/umbriel.toml:
+# [[workspace]]
+# index = 3
+# [workspace.layout]
+# mode = "scrolling"
+
+# ----------------------------------------------------------
+# Workspaces
+# ----------------------------------------------------------
+[workspaces]
+back_and_forth = true
+cross_output_switch = "focus"
+empty_above = false

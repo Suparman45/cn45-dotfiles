@@ -1,0 +1,31 @@
+# ==========================================================================
+# Umbriel: konfigurasi pengguna (cn45)
+# https://github.com/Suparman45
+#
+# Urutan include = urutan penerapan (yang belakang menang), lalu override
+# runtime. Warna dan gamemode TIDAK diatur di sini.
+# Cek:  umbriel config validate     Ubah live:  umbriel config set <key> <val>
+# ==========================================================================
+
+[include.optional]
+files = [
+  # Engine cn45 (Umbriel). Override pribadi lewat ~/.config/cn45/umbriel.toml.
+  "~/.local/share/cn45/umbriel/settings.toml",
+  "~/.local/share/cn45/umbriel/env.toml",
+  "~/.local/share/cn45/umbriel/style.toml",
+  "~/.local/share/cn45/umbriel/winrules.toml",
+  "~/.local/share/cn45/umbriel/keybinds.toml",
+  # Override pribadi (opsional)
+  "~/.config/cn45/umbriel.toml",
+  # Dibuat/dihapus oleh `cn45 ctrl --gamemode`; sesudah winrules agar menang.
+  "~/.local/state/cn45/umbriel-gamemode.toml",
+  "noctalia.toml",
+]
+# "noctalia.toml" di atas = warna dari template Umbriel. Sengaja nama relatif
+# agar apply.sh/undo.sh Noctalia mengenalinya tanpa duplikat; apply.sh selalu
+# menaruhnya paling akhir di daftar.
+
+# ◆ Monitor (cermin hypr/monitors.lua). Cek nama dengan: umbriel outputs
+[output.HDMI-A-1]
+mode = "1920x1080@60"
+scale = 1.0

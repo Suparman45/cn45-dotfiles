@@ -51,16 +51,26 @@ cn45-env() {
     case "${1:-}" in
         --import)
             cn45-log -s "🌐 Importing environment..."
-            dbus-update-activation-environment --systemd \
-                WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE \
-                HYPRLAND_INSTANCE_SIGNATURE DISPLAY >/dev/null 2>&1 || true
+            local -a names=() n
+            for n in WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE \
+                     DISPLAY HYPRLAND_INSTANCE_SIGNATURE UMBRIEL_SOCKET XCURSOR_THEME XCURSOR_SIZE; do
+                [[ -n "${!n:-}" ]] && names+=("$n")
+            done
+            if (( ${#names[@]} )); then
+                dbus-update-activation-environment --systemd "${names[@]}" >/dev/null 2>&1 || true
+            fi
             ;;
 
         --update)
             cn45-log -s "🔄 Updating XDG portals..."
-            systemctl --user import-environment \
-                WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE \
-                HYPRLAND_INSTANCE_SIGNATURE >/dev/null 2>&1 || true
+            local -a names=() n
+            for n in WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE \
+                     DISPLAY HYPRLAND_INSTANCE_SIGNATURE UMBRIEL_SOCKET XCURSOR_THEME XCURSOR_SIZE; do
+                [[ -n "${!n:-}" ]] && names+=("$n")
+            done
+            if (( ${#names[@]} )) && cn45-has systemctl; then
+                systemctl --user import-environment "${names[@]}" >/dev/null 2>&1 || true
+            fi
             ;;
 
         --export)
@@ -156,11 +166,10 @@ cn45-extend() {
                 cn45-log -e "⚠️  Cursor theme name is empty, skipping..."
                 return 0
             fi
-            if cn45-has hyprctl; then
-                hyprctl setcursor "$theme" "${size:-24}" >/dev/null 2>&1 || true
+            if cn45_compositor_apply_cursor "$theme" "${size:-24}"; then
                 cn45-log -s "✅ Cursor applied → Theme: $theme (${size:-24})"
             else
-                cn45-log -e "⚠️  hyprctl not found, skipping cursor apply"
+                cn45-log -e "⚠️  Could not apply cursor via running compositor, skipping"
             fi
             ;;
 

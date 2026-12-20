@@ -1,0 +1,211 @@
+# ==========================================================================
+# Keybinds (Umbriel)
+# https://github.com/Suparman45
+# Padanan hypr/configs/keybinds.lua. Mendefinisikan [keybinds] menggantikan
+# seluruh default bawaan, jadi semua bind yang dibutuhkan ditulis di sini.
+# Mod = Super (general.mod_key).
+# ==========================================================================
+
+[keybinds]
+# ----------------------------------------------------------
+# Core / session
+# ----------------------------------------------------------
+"Mod+Shift+R" = "spawn cn45 ctrl --refresh"
+"Mod+Shift+G" = { action = "spawn cn45 ctrl --gamemode", repeat = false }
+"Mod+Shift+P" = "spawn cn45 ctrl --power prof-toggle"
+"Mod+Shift+O" = "spawn cn45 ctrl --optimize"
+"Mod+Q" = { action = "window-close", repeat = false }
+"Mod+O" = "spawn cn45 run start secure"
+"Mod+Shift+Q" = "spawn cn45 ctrl --power exit"
+"Mod+Shift+L" = "spawn cn45 ctrl --power lock"
+"Mod+Shift+S" = "spawn cn45 ctrl --power freeze"
+"Mod+End" = "spawn cn45 ctrl --power menu"
+"Alt+Ctrl+Space" = { action = "window-toggle-floating", repeat = false }
+
+# ----------------------------------------------------------
+# Fullscreen & maximize
+# ----------------------------------------------------------
+# Toggle fullscreen lalu sembunyikan/tampilkan bar & dock sesuai state.
+"Mod+F" = { action = "spawn cn45 ctrl --fullscreen", repeat = false }
+"Mod+M" = { action = "window-toggle-maximize", repeat = false }
+
+# ----------------------------------------------------------
+# Launchers & utilities
+# ----------------------------------------------------------
+"Mod+D" = "spawn cn45 run start launcher"
+"Mod+C" = "spawn cn45 ctrl --cmd"
+"Mod+V" = "spawn cn45 ctrl --clip"
+"Mod+Ctrl+G" = "spawn cn45 look -w gallery"
+"Mod+Ctrl+C" = "spawn cn45 look -w random"
+"Mod+Ctrl+Left" = "spawn cn45 look -w prev"
+"Mod+Ctrl+Right" = "spawn cn45 look -w next"
+"Mod+Shift+M" = "spawn cn45 look --menu"
+
+# ----------------------------------------------------------
+# Apps
+# ----------------------------------------------------------
+"Mod+B" = "spawn cn45 run start browser"
+"Mod+K" = "spawn cn45 run start editor"
+"Mod+E" = "spawn cn45 run start fileman"
+"Mod+Return" = "spawn cn45 run start term"
+"Alt+Ctrl+M" = "spawn cn45 run start mail"
+"Alt+Ctrl+Return" = "spawn cn45 run -s a alacritty"
+
+# ----------------------------------------------------------
+# Focus / move
+# ----------------------------------------------------------
+"Mod+Left" = "window-focus-left"
+"Mod+Right" = "window-focus-right"
+"Mod+Up" = "window-focus-up"
+"Mod+Down" = "window-focus-down"
+"Alt+Ctrl+Left" = "window-move-left"
+"Alt+Ctrl+Right" = "window-move-right"
+"Alt+Ctrl+Up" = "window-move-up"
+"Alt+Ctrl+Down" = "window-move-down"
+
+# Drag/resize mouse bawaan Umbriel (input.client_window_drag = true):
+# Mod+klik-kiri = pindah window, Mod+klik-kanan = resize.
+
+# ----------------------------------------------------------
+# Workspaces 1-10 (tombol 0 = workspace 10)
+# ----------------------------------------------------------
+"Mod+1" = "workspace-switch --index 1"
+"Mod+2" = "workspace-switch --index 2"
+"Mod+3" = "workspace-switch --index 3"
+"Mod+4" = "workspace-switch --index 4"
+"Mod+5" = "workspace-switch --index 5"
+"Mod+6" = "workspace-switch --index 6"
+"Mod+7" = "workspace-switch --index 7"
+"Mod+8" = "workspace-switch --index 8"
+"Mod+9" = "workspace-switch --index 9"
+"Mod+0" = "workspace-switch --index 10"
+
+"Alt+Shift+1" = "window-move-to-workspace --index 1"
+"Alt+Shift+2" = "window-move-to-workspace --index 2"
+"Alt+Shift+3" = "window-move-to-workspace --index 3"
+"Alt+Shift+4" = "window-move-to-workspace --index 4"
+"Alt+Shift+5" = "window-move-to-workspace --index 5"
+"Alt+Shift+6" = "window-move-to-workspace --index 6"
+"Alt+Shift+7" = "window-move-to-workspace --index 7"
+"Alt+Shift+8" = "window-move-to-workspace --index 8"
+"Alt+Shift+9" = "window-move-to-workspace --index 9"
+"Alt+Shift+0" = "window-move-to-workspace --index 10"
+
+"Alt+Ctrl+1" = "window-move-to-workspace-silent --index 1"
+"Alt+Ctrl+2" = "window-move-to-workspace-silent --index 2"
+"Alt+Ctrl+3" = "window-move-to-workspace-silent --index 3"
+"Alt+Ctrl+4" = "window-move-to-workspace-silent --index 4"
+"Alt+Ctrl+5" = "window-move-to-workspace-silent --index 5"
+"Alt+Ctrl+6" = "window-move-to-workspace-silent --index 6"
+"Alt+Ctrl+7" = "window-move-to-workspace-silent --index 7"
+"Alt+Ctrl+8" = "window-move-to-workspace-silent --index 8"
+"Alt+Ctrl+9" = "window-move-to-workspace-silent --index 9"
+"Alt+Ctrl+0" = "window-move-to-workspace-silent --index 10"
+
+# Wheel: next/previous workspace (padanan mouse_down/mouse_up di Hyprland).
+"Mod+WheelUp" = { action = "workspace-previous", cooldown_ms = 150 }
+"Mod+WheelDown" = { action = "workspace-next", cooldown_ms = 150 }
+
+# ----------------------------------------------------------
+# Scratchpad (implicit "default")
+# ----------------------------------------------------------
+"Alt+Ctrl+S" = { action = "scratchpad-toggle", repeat = false }
+"Mod+Shift+Space" = { action = "window-move-to-scratchpad", repeat = false }
+"Mod+Ctrl+Space" = { action = "window-restore-from-scratchpad", repeat = false }
+"Mod+Tab" = "scratchpad-focus-next"
+
+# ----------------------------------------------------------
+# Layout native Umbriel (Mod+Alt+...): scrolling | dwindle | master | stacking
+# ----------------------------------------------------------
+# Fokus: kolom kiri/kanan, baris atas/bawah (HJKL atau tombol arah)
+"Mod+Alt+H" = "window-focus-left"
+"Mod+Alt+L" = "window-focus-right"
+"Mod+Alt+K" = "window-focus-up"
+"Mod+Alt+J" = "window-focus-down"
+"Mod+Alt+Left" = "window-focus-left"
+"Mod+Alt+Right" = "window-focus-right"
+"Mod+Alt+Up" = "window-focus-up"
+"Mod+Alt+Down" = "window-focus-down"
+
+# Pindah kolom / baris (Shift+HJKL atau Shift+tombol arah)
+"Mod+Alt+Shift+H" = "column-move-left"
+"Mod+Alt+Shift+L" = "column-move-right"
+"Mod+Alt+Shift+K" = "window-move-up"
+"Mod+Alt+Shift+J" = "window-move-down"
+"Mod+Alt+Shift+Left" = "column-move-left"
+"Mod+Alt+Shift+Right" = "column-move-right"
+"Mod+Alt+Shift+Up" = "window-move-up"
+"Mod+Alt+Shift+Down" = "window-move-down"
+
+# Scrolling: consume/expel, center, geser strip
+"Mod+Alt+Comma" = "window-consume-left"
+"Mod+Alt+Period" = "window-consume-right"
+"Mod+Alt+Shift+Comma" = "window-consume-from-left"
+"Mod+Alt+Shift+Period" = "window-consume-from-right"
+"Mod+Alt+C" = "column-center"
+"Mod+Alt+Page_Up" = "layout-scroll-left"
+"Mod+Alt+Page_Down" = "layout-scroll-right"
+
+# Lebar kolom / extent
+"Mod+Alt+R" = "window-cycle-primary-extent"
+"Mod+Alt+Shift+R" = "window-cycle-primary-extent-back"
+"Mod+Alt+Equal" = "window-modify-primary-extent +0.05"
+"Mod+Alt+Minus" = "window-modify-primary-extent -0.05"
+"Mod+Alt+F" = { action = "window-toggle-maximize", repeat = false }
+
+# Dwindle: tukar arah split
+"Mod+Alt+T" = { action = "layout-toggle-split", repeat = false }
+
+# Master: tambah / kurangi master
+"Mod+Alt+BracketLeft" = "layout-master-count-decrease"
+"Mod+Alt+BracketRight" = "layout-master-count-increase"
+
+# Tab group (native)
+"Mod+Alt+W" = { action = "column-toggle-tabbed", repeat = false }
+"Mod+Alt+Ctrl+Left" = "column-focus-tab-previous"
+"Mod+Alt+Ctrl+Right" = "column-focus-tab-next"
+"Mod+Alt+Ctrl+Shift+Left" = "column-move-tab-previous"
+"Mod+Alt+Ctrl+Shift+Right" = "column-move-tab-next"
+
+# Cycle window sesuai urutan layout
+"Mod+Alt+Tab" = "window-focus-next"
+"Mod+Alt+Shift+Tab" = "window-focus-previous"
+
+# Ganti layout native: dwindle -> master -> scrolling -> stacking
+# Lewat `cn45 layout` agar setiap pergantian memunculkan toast Noctalia.
+"Mod+Alt+Space" = { action = "spawn cn45 layout cycle", repeat = false }
+"Mod+Alt+S" = { action = "spawn cn45 layout scrolling", repeat = false }
+"Mod+Alt+D" = { action = "spawn cn45 layout dwindle", repeat = false }
+"Mod+Alt+M" = { action = "spawn cn45 layout master", repeat = false }
+"Mod+Alt+B" = { action = "spawn cn45 layout stacking", repeat = false }
+
+# ----------------------------------------------------------
+# Volume, brightness, media (lewat Noctalia, aman saat lock screen)
+# ----------------------------------------------------------
+"XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn noctalia msg volume-mute", allow_when_locked = true, repeat = false }
+"XF86AudioMicMute" = { action = "spawn noctalia msg mic-mute", allow_when_locked = true, repeat = false }
+"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+"XF86AudioPlay" = { action = "spawn noctalia msg media toggle", allow_when_locked = true, repeat = false }
+"XF86AudioNext" = { action = "spawn noctalia msg media next", allow_when_locked = true, repeat = false }
+"XF86AudioPrev" = { action = "spawn noctalia msg media previous", allow_when_locked = true, repeat = false }
+
+# Keyboard tanpa tombol media
+"Mod+Equal" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
+"Mod+Minus" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
+"Mod+Shift+Equal" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
+"Mod+Shift+Minus" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+"Mod+Shift+N" = "spawn cn45 ctrl --night"
+
+# ----------------------------------------------------------
+# Screenshots & color picker (Noctalia)
+# ----------------------------------------------------------
+"Print" = "spawn cn45 look -s area"
+"Shift+Print" = "spawn cn45 look -s edit"
+"Alt+Print" = "spawn cn45 look -s area"
+"Mod+Print" = "spawn cn45 look -s window"
+"Ctrl+Print" = "spawn cn45 look -s full"
+"Ctrl+Shift+Print" = "spawn cn45 look -s all"
+"Mod+Shift+C" = "spawn cn45 look -s color"

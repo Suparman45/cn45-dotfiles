@@ -1,0 +1,111 @@
+# ==========================================================================
+# Style: borders, rounding, blur, shadows, animations (Umbriel)
+# https://github.com/Suparman45
+# Padanan hypr/configs/style.lua + animations.lua. Warna tetap dari Noctalia
+# (~/.config/umbriel/noctalia.toml di-include setelah file ini).
+# Catatan: TOML statis tidak membaca CN45_ANIM. Override preset dari
+# ~/.config/cn45/umbriel.toml, mis. [animation] enabled = false.
+# ==========================================================================
+
+[appearance]
+border_width = 2
+outer_border_width = 0
+corner_radius = 12
+drag_opacity = 0.95
+opaque_fullscreen = true
+prefer_no_csd = true
+
+[appearance.blur]
+enabled = true
+client_requests = true
+optimized = true
+passes = 3
+radius = 8
+noise = 0.015
+brightness = 0.9
+contrast = 0.95
+saturation = 1.1
+
+[appearance.shadow]
+enabled = true
+softness = 24
+offset_x = 0
+offset_y = 6
+
+# ----------------------------------------------------------
+# Animations: smooth, singkat, GPU-friendly
+# ----------------------------------------------------------
+[animation]
+enabled = true
+duration_ms = 250
+curve = "easeout"
+
+[animation.windows_in]
+enabled = true
+style = "popin"
+scale = 0.87
+duration_ms = 250
+curve = "easeout"
+
+[animation.windows_out]
+enabled = true
+style = "popin"
+scale = 0.87
+duration_ms = 180
+curve = "easeout"
+
+[animation.windows_move]
+enabled = true
+duration_ms = 250
+curve = "easeout"
+
+[animation.windows_resize]
+enabled = true
+duration_ms = 250
+curve = "easeout"
+
+[animation.windows_opacity]
+enabled = true
+duration_ms = 250
+curve = "easeout"
+
+[animation.workspaces]
+enabled = true
+style = "slide"
+duration_ms = 250
+curve = "easeout"
+
+[animation.overview]
+enabled = true
+duration_ms = 250
+curve = "easeout"
+workspace_curve = "easeout"
+
+[animation.scratchpad]
+enabled = true
+dim = 0.8
+blur = false
+duration_ms = 250
+curve = "easeout"
+
+[animation.dialogs]
+enabled = true
+dim = 0.3
+duration_ms = 250
+curve = "easeout"
+
+[animation.border]
+enabled = true
+duration_ms = 250
+curve = "easeout"
+
+[animation.dim_unfocused]
+enabled = true
+dim = 0.08
+duration_ms = 250
+curve = "easeout"
+
+[animation.layers]
+enabled = true
+duration_ms = 250
+curve = "easeout"

@@ -1,4 +1,5 @@
 hyprland
+umbriel
 uwsm
 noctalia
 noctalia-greeter

@@ -1,0 +1,271 @@
+# ==========================================================================
+# Window & layer rules (Umbriel)
+# https://github.com/Suparman45
+# Padanan hypr/configs/winrules.lua. Tag Hyprland tidak ada di Umbriel, jadi
+# aturan digabung lewat regex app_id/title. Urutan penting: aturan belakangan
+# menang untuk key yang sama.
+# ==============================================================================
+
+# ----------------------------------------------------------
+# Global look: blur semua permukaan transparan + opacity fokus
+# ----------------------------------------------------------
+[[window_rule]]
+blur = true
+blur_popups = true
+blur_ignore_alpha = 0.4
+
+# style.lua: active 0.95 / inactive 0.88
+[[window_rule]]
+match.is_focused = true
+opacity = 0.95
+
+[[window_rule]]
+match.is_focused = false
+opacity = 0.88
+
+# ----------------------------------------------------------
+# Per-app opacity (pasangan focused / unfocused)
+# ----------------------------------------------------------
+# browser: 0.90 / 0.60
+[[window_rule]]
+match.app_id = "^(firefox|org\\.mozilla\\.firefox|zen|zen-browser|librewolf|brave|brave-browser|Brave-browser|chromium|google-chrome|vivaldi-stable|code)$"
+match.is_focused = true
+opacity = 0.90
+
+[[window_rule]]
+match.app_id = "^(firefox|org\\.mozilla\\.firefox|zen|zen-browser|librewolf|brave|brave-browser|Brave-browser|chromium|google-chrome|vivaldi-stable|code)$"
+match.is_focused = false
+opacity = 0.60
+
+# terminal: 0.70 / 0.50
+[[window_rule]]
+match.app_id = "^(foot|kitty)$"
+match.is_focused = true
+opacity = 0.70
+
+[[window_rule]]
+match.app_id = "^(foot|kitty)$"
+match.is_focused = false
+opacity = 0.50
+
+# terminal-pop: 0.85 / 0.65
+[[window_rule]]
+match.title = "^(Scratchpad|termfloat)$"
+match.is_focused = true
+opacity = 0.85
+
+[[window_rule]]
+match.title = "^(Scratchpad|termfloat)$"
+match.is_focused = false
+opacity = 0.65
+
+# file-manager: 0.85 / 0.75
+[[window_rule]]
+match.app_id = "^(nautilus|thunar|nemo|org\\.gnome\\.Nautilus)$"
+match.is_focused = true
+opacity = 0.85
+
+[[window_rule]]
+match.app_id = "^(nautilus|thunar|nemo|org\\.gnome\\.Nautilus)$"
+match.is_focused = false
+opacity = 0.75
+
+# settings utilities: 0.80 / 0.70
+[[window_rule]]
+match.app_id = "^(pavucontrol|org\\.pulseaudio\\.pavucontrol|com\\.saivert\\.pwvucontrol|nmtui|nm-connection-editor|zenity|Zenity|yad|Yad|qt5ct|qt6ct|catfish)$"
+match.is_focused = true
+opacity = 0.80
+
+[[window_rule]]
+match.app_id = "^(pavucontrol|org\\.pulseaudio\\.pavucontrol|com\\.saivert\\.pwvucontrol|nmtui|nm-connection-editor|zenity|Zenity|yad|Yad|qt5ct|qt6ct|catfish)$"
+match.is_focused = false
+opacity = 0.70
+
+# viewer: 0.82 / 0.75
+[[window_rule]]
+match.app_id = "^(gnome-system-monitor|org\\.gnome\\.SystemMonitor|io\\.missioncenter\\.MissionCenter)$"
+match.is_focused = true
+opacity = 0.82
+
+[[window_rule]]
+match.app_id = "^(gnome-system-monitor|org\\.gnome\\.SystemMonitor|io\\.missioncenter\\.MissionCenter)$"
+match.is_focused = false
+opacity = 0.75
+
+# im: 0.94 / 0.86
+[[window_rule]]
+match.app_id = "^(TelegramDesktop|org\\.telegram\\.desktop|discord|Signal|whatsapp-desktop|vesktop)$"
+match.is_focused = true
+opacity = 0.94
+
+[[window_rule]]
+match.app_id = "^(TelegramDesktop|org\\.telegram\\.desktop|discord|Signal|whatsapp-desktop|vesktop)$"
+match.is_focused = false
+opacity = 0.86
+
+# gui (wallpapers/modules/configs): 0.60 / 0.40
+[[window_rule]]
+match.title = "^(wallpapers|modules|configs)$"
+match.is_focused = true
+opacity = 0.60
+
+[[window_rule]]
+match.title = "^(wallpapers|modules|configs)$"
+match.is_focused = false
+opacity = 0.40
+
+# bar: 0.50 / 0.30
+[[window_rule]]
+match.app_id = "^noctalia$"
+match.is_focused = true
+opacity = 0.50
+
+[[window_rule]]
+match.app_id = "^noctalia$"
+match.is_focused = false
+opacity = 0.30
+
+# alacritty/catfish: 0.85 / 0.50 (menimpa settings/catfish di atas)
+[[window_rule]]
+match.app_id = "^(Alacritty|alacritty|catfish)$"
+match.is_focused = true
+opacity = 0.85
+
+[[window_rule]]
+match.app_id = "^(Alacritty|alacritty|catfish)$"
+match.is_focused = false
+opacity = 0.50
+
+# ----------------------------------------------------------
+# Multimedia & games: opaque, tanpa blur/shadow
+# ----------------------------------------------------------
+[[window_rule]]
+match.app_id = "^(mpv|vlc)$"
+opacity = 1.0
+blur = false
+
+[[window_rule]]
+match.app_id = "^(steam_app_[0-9]+|gamescope)$"
+opacity = 1.0
+blur = false
+shadow = false
+
+# ----------------------------------------------------------
+# Placement: float / size / position
+# ----------------------------------------------------------
+# Settings utilities: float
+[[window_rule]]
+match.app_id = "^(pavucontrol|org\\.pulseaudio\\.pavucontrol|com\\.saivert\\.pwvucontrol|nmtui|nm-connection-editor|zenity|Zenity|yad|Yad|qt5ct|qt6ct|catfish)$"
+default_floating = true
+
+# Viewer: float, tengah 50% x 60%
+[[window_rule]]
+match.app_id = "^(gnome-system-monitor|org\\.gnome\\.SystemMonitor|io\\.missioncenter\\.MissionCenter)$"
+default_floating = true
+default_floating_size = { width = 0.5, height = 0.6 }
+default_position = { x = 0, y = 0, anchor = "center" }
+
+# GUI popup (wallpapers/modules/configs): float, tengah 60% x 70%
+[[window_rule]]
+match.title = "^(wallpapers|modules|configs)$"
+default_floating = true
+default_floating_size = { width = 0.6, height = 0.7 }
+default_position = { x = 0, y = 0, anchor = "center" }
+
+# Dialogs: float (centered default)
+[[window_rule]]
+match.title = "^(Authentication Required|Confirm|Error|Settings|Preferences|About|Properties)$"
+default_floating = true
+
+[[window_rule]]
+match.app_id = "^(waydroid-helper|CN45 Security)$"
+default_floating = true
+
+# Picture-in-Picture: kecil, pinned, kanan bawah
+[[window_rule]]
+match.title = "^(Picture-in-Picture|Picture in picture)$"
+default_floating = true
+default_pinned = true
+default_floating_size = { width = 0.25, height = 0.25 }
+default_position = { x = 16, y = 16, anchor = "bottom_right" }
+opacity = 1.0
+
+# Pavucontrol/pwvucontrol: kanan atas di bawah bar
+[[window_rule]]
+match.app_id = "^(pavucontrol|org\\.pulseaudio\\.pavucontrol|com\\.saivert\\.pwvucontrol)$"
+default_floating = true
+default_floating_size_px = { width = 400, height = 360 }
+default_position = { x = 16, y = 60, anchor = "top_right" }
+
+# Network editor
+[[window_rule]]
+match.app_id = "^(nmtui|nm-connection-editor)$"
+default_floating = true
+default_floating_size_px = { width = 420, height = 380 }
+default_position = { x = 16, y = 60, anchor = "top_right" }
+
+# Yad dialog: atas-tengah
+[[window_rule]]
+match.app_id = "^(yad|Yad)$"
+default_floating = true
+default_floating_size_px = { width = 400, height = 300 }
+default_position = { x = 0, y = 60, anchor = "top" }
+
+# Terminal popup: 800x480, pinned, kiri-atas (posisi px disesuaikan 1080p)
+[[window_rule]]
+match.title = "^(Scratchpad|termfloat)$"
+default_floating = true
+default_pinned = true
+default_floating_size_px = { width = 800, height = 480 }
+default_position = { x = 576, y = 216, anchor = "top_left" }
+
+# Alacritty / Catfish: float 800x900 di tengah
+[[window_rule]]
+match.app_id = "^(Alacritty|alacritty|catfish)$"
+default_floating = true
+default_floating_size_px = { width = 800, height = 900 }
+default_position = { x = 0, y = 0, anchor = "center" }
+
+# Kitty: float 800x900 di tengah
+[[window_rule]]
+match.app_id = "^kitty$"
+default_floating = true
+default_floating_size_px = { width = 800, height = 900 }
+default_position = { x = 0, y = 0, anchor = "center" }
+
+# Noctalia settings & dialog Umbriel
+[[window_rule]]
+match.app_id = "^dev\\.noctalia\\.Noctalia$"
+default_floating = true
+default_floating_size_px = { width = 1080, height = 920 }
+default_position = { x = 0, y = 0, anchor = "center" }
+
+[[window_rule]]
+match.app_id = "^dev\\.noctalia\\.UmbrielSharePicker$"
+default_floating = true
+default_floating_size_px = { width = 800, height = 600 }
+default_position = { x = 0, y = 0, anchor = "center" }
+
+[[window_rule]]
+match.app_id = "^dev\\.noctalia\\.UmbrielShortcuts$"
+default_floating = true
+default_floating_size_px = { width = 940, height = 640 }
+default_position = { x = 0, y = 0, anchor = "center" }
+
+# ----------------------------------------------------------
+# Layer rules (Noctalia)
+# ----------------------------------------------------------
+# Bar, panel, dock, notification, OSD, window switcher.
+[[layer_rule]]
+match.namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$"
+blur = true
+blur_popups = true
+blur_ignore_alpha = 0.5
+
+# Panel/dock/notification/OSD terbuka di atas window: blur konten live, bukan wallpaper.
+[[layer_rule]]
+match.namespace = "^noctalia-(notification|dock|panel|attached-panel|osd|window-switcher)$"
+blur_optimized = false
+
+# Catatan: Hyprland punya `no_anim = true` untuk namespace selection/hyprpicker/wlogout.
+# Umbriel belum punya key setara per-layer; animasi layer diatur global di style.toml.

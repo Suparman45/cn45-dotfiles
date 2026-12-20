@@ -193,27 +193,46 @@ cn45-die() {
 # ------------------------------
 # Notifications (single place to fix if Noctalia's IPC changes)
 # ------------------------------
-_cn45_json_escape() {
-    local s="$1"
-    s="${s//\\/\\\\}"
-    s="${s//\"/\\\"}"
-    s="${s//$'\n'/\\n}"
-    s="${s//$'\t'/\\t}"
-    printf '%s' "$s"
-}
-
-# cn45-notify <title> [body] [timeout_ms]
+# cn45-notify <title> [body] [timeout_ms] [icon] [urgency]
+# The icon is a Noctalia/Tabler glyph name (e.g. layout-grid) and urgency is
+# low|normal|critical. Noctalia gets a JSON payload so the toast is styled with
+# its palette; notify-send is only a fallback when Noctalia is unreachable.
 cn45-notify() {
-    local title="${1:-}" body="${2:-}" ms="${3:-3000}" payload
-    payload="{\"app_name\":\"CN45\",\"summary\":\"$(_cn45_json_escape "$title")\""
-    [[ -z "$body" ]] || payload+=",\"body\":\"$(_cn45_json_escape "$body")\""
-    payload+=",\"timeout_ms\":${ms}}"
+    local title="${1:-}" body="${2:-}" ms="${3:-3000}" icon="${4:-}" urgency="${5:-normal}"
+    [[ "$ms" =~ ^[0-9]+$ ]] || ms=3000
+    case "$urgency" in
+        low|normal|critical) ;;
+        *) urgency=normal ;;
+    esac
 
-    if cn45-has "$NOCTALIA_BIN" && "$NOCTALIA_BIN" msg notification-show "$payload" >/dev/null 2>&1; then
-        return 0
+    if cn45-has "$NOCTALIA_BIN"; then
+        if cn45-has jq; then
+            local payload
+            payload="$(jq -cn \
+                --arg app "cn45" --arg summary "$title" --arg body "$body" \
+                --arg icon "$icon" --arg urgency "$urgency" --argjson timeout "$ms" \
+                '{app_name:$app,summary:$summary,body:$body,urgency:$urgency,timeout_ms:$timeout} + (if $icon != "" then {icon:$icon} else {} end)' \
+                2>/dev/null)" || payload=""
+            if [[ -n "$payload" ]] && "$NOCTALIA_BIN" msg notification-show "$payload" >/dev/null 2>&1; then
+                return 0
+            fi
+        fi
+        local -a args=("$title")
+        if [[ -n "$body" ]]; then
+            args+=("$body")
+        fi
+        if "$NOCTALIA_BIN" msg notification-show "${args[@]}" >/dev/null 2>&1; then
+            return 0
+        fi
     fi
     if cn45-has notify-send; then
-        notify-send -a "CN45" -t "$ms" "$title" ${body:+"$body"} || true
+        local -a ns=(-a "CN45" -u "$urgency" -t "$ms")
+        if [[ -n "$icon" ]]; then ns+=(-i "$icon"); fi
+        ns+=("$title")
+        if [[ -n "$body" ]]; then
+            ns+=("$body")
+        fi
+        notify-send "${ns[@]}" || true
     fi
     return 0
 }
@@ -227,17 +246,197 @@ cn45-hypr() {
 }
 
 # ------------------------------
+# Compositor abstraction (Hyprland + Umbriel)
+# ------------------------------
+# Echoes "hyprland", "umbriel", or "unknown". CN45_COMPOSITOR overrides auto-detection.
+cn45_compositor() {
+    local forced="${CN45_COMPOSITOR:-}" desk="${XDG_CURRENT_DESKTOP:-} ${XDG_SESSION_DESKTOP:-}"
+    if [[ -n "$forced" ]]; then
+        case "${forced,,}" in
+            hyprland|hypr) printf 'hyprland\n'; return 0 ;;
+            umbriel)       printf 'umbriel\n';  return 0 ;;
+            *) cn45-log -w "[COMP] Unknown CN45_COMPOSITOR: $forced" ;;
+        esac
+    fi
+    if [[ -n "${UMBRIEL_SOCKET:-}" || "${desk,,}" == *umbriel* ]]; then
+        printf 'umbriel\n'; return 0
+    fi
+    if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" || "${desk,,}" == *hyprland* ]]; then
+        printf 'hyprland\n'; return 0
+    fi
+    if cn45-has umbriel && umbriel windows --json >/dev/null 2>&1; then
+        printf 'umbriel\n'; return 0
+    fi
+    if cn45-has hyprctl && hyprctl version >/dev/null 2>&1; then
+        printf 'hyprland\n'; return 0
+    fi
+    if pgrep -x umbriel >/dev/null 2>&1; then
+        printf 'umbriel\n'; return 0
+    fi
+    printf 'unknown\n'
+}
+
+cn45_compositor_reload() {
+    case "$(cn45_compositor)" in
+        umbriel)
+            cn45-has umbriel || { cn45-log -e "[COMP] umbriel CLI not found"; return 1; }
+            umbriel msg config-reload >/dev/null
+            ;;
+        hyprland)
+            cn45-has hyprctl || { cn45-log -e "[COMP] hyprctl not found"; return 1; }
+            hyprctl reload >/dev/null
+            ;;
+        *)
+            if cn45-has hyprctl && hyprctl version >/dev/null 2>&1; then
+                hyprctl reload >/dev/null
+            elif cn45-has umbriel && umbriel outputs --json >/dev/null 2>&1; then
+                umbriel msg config-reload >/dev/null
+            else
+                cn45-log -e "[COMP] no running Hyprland or Umbriel session detected"
+                return 1
+            fi
+            ;;
+    esac
+}
+
+cn45_compositor_window_ids() {
+    case "$(cn45_compositor)" in
+        umbriel)
+            umbriel windows --json 2>/dev/null | jq -r '.[] | .id // empty' 2>/dev/null || true
+            ;;
+        hyprland)
+            hyprctl clients -j 2>/dev/null | jq -r '.[].address // empty' 2>/dev/null || true
+            ;;
+        *)
+            if cn45-has hyprctl && hyprctl version >/dev/null 2>&1; then
+                hyprctl clients -j 2>/dev/null | jq -r '.[].address // empty' 2>/dev/null || true
+            elif cn45-has umbriel && umbriel outputs --json >/dev/null 2>&1; then
+                umbriel windows --json 2>/dev/null | jq -r '.[] | .id // empty' 2>/dev/null || true
+            fi
+            ;;
+    esac
+}
+
+# cn45_compositor_close_window <window-id>: ask the window to close gracefully.
+cn45_compositor_close_window() {
+    local id="${1:-}"
+    [[ -n "$id" ]] || return 1
+    case "$(cn45_compositor)" in
+        umbriel)  umbriel msg window-close "$id" >/dev/null 2>&1 ;;
+        hyprland) cn45-hypr "hl.dsp.window.close({ window = \"address:$id\" })" closewindow "address:$id" ;;
+        *)
+            if cn45-has hyprctl && hyprctl version >/dev/null 2>&1; then
+                cn45-hypr "hl.dsp.window.close({ window = \"address:$id\" })" closewindow "address:$id"
+            elif cn45-has umbriel && umbriel outputs --json >/dev/null 2>&1; then
+                umbriel msg window-close "$id" >/dev/null 2>&1
+            else
+                return 1
+            fi
+            ;;
+    esac
+}
+
+# cn45_compositor_focus_workspace <index>: switch to a 1-based workspace position.
+cn45_compositor_focus_workspace() {
+    local index="${1:-1}"
+    case "$(cn45_compositor)" in
+        umbriel)  umbriel msg workspace-switch --index "$index" >/dev/null 2>&1 ;;
+        hyprland) cn45-hypr "hl.dsp.focus({ workspace = $index })" workspace "$index" ;;
+        *)
+            if cn45-has hyprctl && hyprctl version >/dev/null 2>&1; then
+                cn45-hypr "hl.dsp.focus({ workspace = $index })" workspace "$index"
+            elif cn45-has umbriel && umbriel outputs --json >/dev/null 2>&1; then
+                umbriel msg workspace-switch --index "$index" >/dev/null 2>&1
+            else
+                return 1
+            fi
+            ;;
+    esac
+}
+
+# True when the focused/active window is fullscreen.
+cn45_compositor_active_fullscreen() {
+    local raw="" fs="false"
+    case "$(cn45_compositor)" in
+        umbriel)
+            raw="$(umbriel focused-window --json 2>/dev/null || true)"
+            if [[ -n "$raw" ]]; then
+                fs="$(jq -r 'if type == "object" then (.fullscreen // false) else false end' <<<"$raw" 2>/dev/null || echo false)"
+            fi
+            [[ "$fs" == "true" ]]
+            ;;
+        hyprland)
+            raw="$(hyprctl activewindow -j 2>/dev/null || true)"
+            if [[ -n "$raw" ]]; then
+                fs="$(jq -r '.fullscreen // 0' <<<"$raw" 2>/dev/null || echo 0)"
+            fi
+            [[ -n "$fs" && "$fs" != "0" && "$fs" != "false" && "$fs" != "null" && "$fs" != "empty" ]]
+            ;;
+        *)
+            if cn45-has hyprctl && hyprctl version >/dev/null 2>&1; then
+                hyprctl activewindow -j 2>/dev/null | jq -e '.fullscreen // 0 | . != 0' >/dev/null 2>&1
+            elif cn45-has umbriel && umbriel outputs --json >/dev/null 2>&1; then
+                umbriel focused-window --json 2>/dev/null | jq -e '.fullscreen == true' >/dev/null 2>&1
+            else
+                return 1
+            fi
+            ;;
+    esac
+}
+
+# cn45_compositor_apply_cursor <theme> [size]
+cn45_compositor_apply_cursor() {
+    local theme="${1:-}" size="${2:-24}" comp qtheme
+    [[ -n "$theme" ]] || return 1
+    comp="$(cn45_compositor)"
+    case "$comp" in
+        umbriel)
+            cn45-has umbriel || { cn45-log -e "[COMP] umbriel CLI not found"; return 1; }
+            # Runtime config override (valid until the compositor exits).
+            qtheme="${theme//\\/\\\\}"; qtheme="${qtheme//\"/\\\"}"
+            umbriel config set input.cursor.theme "\"$qtheme\"" >/dev/null || return 1
+            umbriel config set input.cursor.size "$size" >/dev/null || return 1
+            ;;
+        hyprland)
+            cn45-has hyprctl || { cn45-log -e "[COMP] hyprctl not found"; return 1; }
+            hyprctl setcursor "$theme" "$size" >/dev/null 2>&1 || return 1
+            ;;
+        *)
+            if cn45-has hyprctl && hyprctl version >/dev/null 2>&1; then
+                hyprctl setcursor "$theme" "$size" >/dev/null 2>&1
+            elif cn45-has umbriel && umbriel outputs --json >/dev/null 2>&1; then
+                qtheme="${theme//\\/\\\\}"; qtheme="${qtheme//\"/\\\"}"
+                umbriel config set input.cursor.theme "\"$qtheme\"" >/dev/null || return 1
+                umbriel config set input.cursor.size "$size" >/dev/null || return 1
+            else
+                cn45-log -e "[COMP] no running Hyprland or Umbriel session detected"
+                return 1
+            fi
+            ;;
+    esac
+}
+
+# ------------------------------
 # Kill helpers
 # ------------------------------
 
-# Close every Hyprland window gracefully, then go back to workspace 1.
+# Close every window in the running compositor, then go back to workspace 1.
 # Destructive: asks on a terminal, requires --force when there is none.
 _cn45_kill_window() {
-    local force=0 addr count=0 answer=""
+    local force=0 count=0 answer="" id
     [[ "${1:-}" == "--force" || "${1:-}" == "-f" ]] && force=1
 
-    cn45-has hyprctl || { cn45-log -e "[KILL] hyprctl not found"; return 1; }
-    cn45-has jq      || { cn45-log -e "[KILL] jq not found";      return 1; }
+    cn45-has jq || { cn45-log -e "[KILL] jq not found"; return 1; }
+    case "$(cn45_compositor)" in
+        umbriel)  cn45-has umbriel  || { cn45-log -e "[KILL] umbriel not found"; return 1; } ;;
+        hyprland) cn45-has hyprctl  || { cn45-log -e "[KILL] hyprctl not found"; return 1; } ;;
+        *)
+            if ! cn45-has hyprctl && ! cn45-has umbriel; then
+                cn45-log -e "[KILL] neither hyprctl nor umbriel found"
+                return 1
+            fi
+            ;;
+    esac
 
     if (( ! force )); then
         if [[ -t 0 ]]; then
@@ -249,21 +448,21 @@ _cn45_kill_window() {
         fi
     fi
 
-    while IFS= read -r addr; do
-        [[ -n "$addr" ]] || continue
-        if cn45-hypr "hl.dsp.window.close({ window = \"address:$addr\" })" closewindow "address:$addr"; then
+    while IFS= read -r id; do
+        [[ -n "$id" ]] || continue
+        if cn45_compositor_close_window "$id"; then
             count=$((count + 1))
         else
-            cn45-log -w "[KILL] Failed to close window $addr"
+            cn45-log -w "[KILL] Failed to close window $id"
         fi
-    done < <(hyprctl clients -j 2>/dev/null | jq -r '.[].address' 2>/dev/null || true)
+    done < <(cn45_compositor_window_ids)
 
     if (( count == 0 )); then
         cn45-log -w "[KILL] No windows to close"
         return 0
     fi
     cn45-log -i "[KILL] Closed $count window(s)"
-    cn45-hypr 'hl.dsp.focus({ workspace = 1 })' workspace 1 || true
+    cn45_compositor_focus_workspace 1 || true
 }
 
 # Stop an application by exact process name: SIGTERM first, SIGKILL if needed.
@@ -317,8 +516,19 @@ cn45-kill() {
 # ------------------------------
 # First monitor name, or HDMI-A-1 when it cannot be detected.
 detect_monitor() {
-    local name=""
-    if cn45-has hyprctl && cn45-has jq; then
+    local name="" comp
+    comp="$(cn45_compositor)"
+    if [[ "$comp" == umbriel ]] && cn45-has umbriel && cn45-has jq; then
+        name="$(umbriel outputs --json 2>/dev/null \
+            | jq -r '([.[] | select(.enabled == true and .focused == true)][0].name) // ([.[] | select(.enabled == true)][0].name) // (.[0].name) // empty' 2>/dev/null || true)"
+    elif [[ "$comp" == hyprland ]] && cn45-has hyprctl && cn45-has jq; then
+        name="$(hyprctl monitors -j 2>/dev/null | jq -r '.[0].name // empty' 2>/dev/null || true)"
+    fi
+    if [[ -z "$name" ]] && cn45-has umbriel && cn45-has jq; then
+        name="$(umbriel outputs --json 2>/dev/null \
+            | jq -r '([.[] | select(.enabled == true and .focused == true)][0].name) // ([.[] | select(.enabled == true)][0].name) // (.[0].name) // empty' 2>/dev/null || true)"
+    fi
+    if [[ -z "$name" ]] && cn45-has hyprctl && cn45-has jq; then
         name="$(hyprctl monitors -j 2>/dev/null | jq -r '.[0].name // empty' 2>/dev/null || true)"
     fi
     printf '%s\n' "${name:-HDMI-A-1}"

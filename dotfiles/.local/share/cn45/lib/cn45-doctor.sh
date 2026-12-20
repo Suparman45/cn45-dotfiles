@@ -29,13 +29,26 @@ cn45_doctor_main() {
     printf "cn45 %s: doctor\n" "$CN45_VERSION"
 
     _d_head "Core (required)"
-    _d_cmd required hyprctl             "Hyprland control"
     _d_cmd required jq                  "JSON parsing"
     _d_cmd required noctalia            "shell: bar, launcher, OSD, notifications"
     _d_cmd required app2unit            "launches apps as systemd units"
     _d_cmd required systemctl           "user services"
     _d_cmd required dbus-update-activation-environment "session environment"
     _d_cmd required gsettings           "GTK theme and dark mode"
+
+    local comp; comp="$(cn45_compositor)"
+    _d_head "Compositor (detected: $comp)"
+    if [[ "$comp" == hyprland ]]; then
+        _d_cmd required hyprctl         "Hyprland control"
+        _d_cmd optional umbriel         "Umbriel control (optional)"
+    elif [[ "$comp" == umbriel ]]; then
+        _d_cmd required umbriel         "Umbriel control"
+        _d_cmd optional hyprctl         "Hyprland control (optional)"
+    else
+        _d_cmd optional hyprctl         "Hyprland control"
+        _d_cmd optional umbriel         "Umbriel control"
+        _d_warn "no Hyprland/Umbriel session detected" "(set CN45_COMPOSITOR=hyprland|umbriel if needed)"
+    fi
 
     _d_head "Session helpers (optional)"
     for c in uwsm fcitx5 wl-copy; do
@@ -50,9 +63,25 @@ cn45_doctor_main() {
     _d_head "GTK / Qt / Kvantum themes"
     for c in fish fastfetch kitty alacritty; do _d_cmd optional "$c" "terminal"; done
     for c in qt6ct qt5ct kvantummanager nwg-look; do _d_cmd optional "$c" "application theming"; done
-    for c in "$XDG_CONFIG_HOME/qt6ct/colors/noctalia.conf" "$XDG_CONFIG_HOME/Kvantum/Noctalia/Noctalia.kvconfig"; do
+    for c in "$XDG_CONFIG_HOME/qt6ct/colors/noctalia.conf" "$XDG_CONFIG_HOME/qt5ct/colors/noctalia.conf" \
+             "$XDG_CONFIG_HOME/Kvantum/Noctalia/Noctalia.kvconfig" "$CN45_DATA_DIR/kvantum/colors.ini"; do
         if [[ -f "$c" ]]; then _d_ok "${c#"$HOME"/}"
         else _d_warn "${c#"$HOME"/}" "not created yet: run noctalia msg templates-apply"; fi
+    done
+
+    local qtconf qtq qtlabel
+    for qtlabel in qt6ct qt5ct; do
+        qtconf="$XDG_CONFIG_HOME/$qtlabel/$qtlabel.conf"
+        [[ -r "$qtconf" ]] || continue
+        qtq="$(sed -n 's/^[[:space:]]*color_scheme_path[[:space:]]*=[[:space:]]*//p' "$qtconf" | head -n1)"
+        case "$qtq" in
+            \~/*) qtq="$HOME/${qtq#\~/}" ;;
+        esac
+        if [[ -n "$qtq" && -r "$qtq" ]]; then
+            _d_ok "$qtlabel color scheme resolves"
+        else
+            _d_warn "$qtlabel color_scheme_path not found" "${qtq:-unset in ${qtconf#"$HOME"/}}"
+        fi
     done
 
     _d_head "Apps (optional)"
@@ -68,18 +97,190 @@ cn45_doctor_main() {
     _d_head "Layout"
     local f
     for f in lib/cn45-core.sh lib/cn45-run.sh lib/cn45-ctrl.sh lib/cn45-look.sh \
-             hypr/land.lua hypr/loader.lua hypr/cn45.lua; do
+             lib/cn45-layout.sh lib/cn45-doctor.sh lib/cn45-kvantum.sh lib/cn45-shell.sh \
+             hypr/land.lua hypr/loader.lua hypr/cn45.lua \
+             umbriel/settings.toml umbriel/env.toml umbriel/style.toml \
+             umbriel/winrules.toml umbriel/keybinds.toml; do
         if [[ -r "$CN45_DATA_DIR/$f" ]]; then _d_ok "$f"; else _d_fail "$f" "missing in $CN45_DATA_DIR"; fi
     done
+
+    # True when [include.optional].files in a TOML file contains the given name.
+    _d_optional_has() {
+        awk -v needle="$2" '
+            {
+                line = $0
+                sub(/#.*/, "", line)
+                if (line ~ /^[[:space:]]*\[/) {
+                    in_opt = (line ~ /^[[:space:]]*\[include\.optional\][[:space:]]*$/)
+                }
+                if (in_opt) text = text line "\n"
+            }
+            END {
+                q = sprintf("%c", 39)
+                if (index(text, "\"" needle "\"") || index(text, q needle q)) exit 0
+                exit 1
+            }
+        ' "$1"
+    }
+
+    # Last path listed in [include.optional].files (one per line, quotes stripped).
+    _d_optional_last() {
+        awk '
+            {
+                line = $0
+                sub(/#.*/, "", line)
+                if (line ~ /^[[:space:]]*\[/) {
+                    in_opt = (line ~ /^[[:space:]]*\[include\.optional\][[:space:]]*$/)
+                    next
+                }
+                if (!in_opt) next
+                if (!collecting && line ~ /^[[:space:]]*files[[:space:]]*=/) collecting = 1
+                if (collecting) {
+                    buf = buf line "\n"
+                    if (line ~ /\]/) collecting = 0
+                }
+            }
+            END {
+                last = ""
+                s = buf
+                while (match(s, /"[^"]*"/)) {
+                    last = substr(s, RSTART + 1, RLENGTH - 2)
+                    s = substr(s, RSTART + RLENGTH)
+                }
+                if (last != "") print last
+            }
+        ' "$1"
+    }
+
+    # Returns 0 if settings.toml sets [theme.templates].builtin_ids with umbriel,
+    # 1 if it overrides builtin_ids without umbriel, 2 when there is no override.
+    _d_settings_override_ids() {
+        local file="$XDG_STATE_HOME/noctalia/settings.toml" line
+        [[ -r "$file" ]] || return 2
+        line="$(awk '
+            {
+                raw = $0
+                sub(/#.*/, "", raw)
+                if (raw ~ /^[[:space:]]*\[theme\.templates\][[:space:]]*$/) { in_tt = 1; next }
+                if (raw ~ /^[[:space:]]*\[/) in_tt = 0
+                if (in_tt && raw ~ /^[[:space:]]*builtin_ids[[:space:]]*=/) collecting = 1
+                if (collecting) {
+                    buf = buf raw "\n"
+                    if (raw ~ /\]/) { printf "%s", buf; exit }
+                }
+            }' "$file")"
+        [[ -n "$line" ]] || return 2
+        [[ "$line" == *'"umbriel"'* || "$line" == *"'umbriel'"* ]]
+    }
+
+    local ub_cfg="$XDG_CONFIG_HOME/umbriel/config.toml"
+    local ub_theme="$XDG_CONFIG_HOME/umbriel/noctalia.toml"
+    local nc_theme="$XDG_CONFIG_HOME/noctalia/theme.toml"
+    if [[ -r "$ub_cfg" ]]; then
+        _d_ok ".config/umbriel/config.toml"
+        if ! _d_optional_has "$ub_cfg" "noctalia.toml"; then
+            _d_fail "Umbriel config does not include noctalia.toml" "add it last in [include.optional].files"
+        else
+            local ub_last=""
+            ub_last="$(_d_optional_last "$ub_cfg")"
+            if [[ "$ub_last" == "noctalia.toml" || "$ub_last" == */noctalia.toml ]]; then
+                _d_ok "Umbriel config includes noctalia.toml last"
+            else
+                _d_fail "Umbriel noctalia.toml is not the last include" "move it to the end of [include.optional].files (last: ${ub_last:-?})"
+            fi
+        fi
+    else
+        _d_warn ".config/umbriel/config.toml missing" "Umbriel session needs it"
+    fi
+
+    local user_umbriel="" user_umbriel_rel=""
+    user_umbriel="$(grep -lE '^[[:space:]]*\[theme\.templates\.user\.umbriel\][[:space:]]*$' \
+        "$XDG_CONFIG_HOME/noctalia"/*.toml "$XDG_STATE_HOME/noctalia/settings.toml" 2>/dev/null | head -n1 || true)"
+    if [[ -n "$user_umbriel" ]]; then
+        user_umbriel_rel="${user_umbriel#"$HOME"/}"
+        _d_fail "user umbriel template overrides built-in" "$user_umbriel_rel (remove it)"
+    fi
+
+    local eff_ids=""
+    if cn45-has "$NOCTALIA_BIN" && pgrep -x noctalia >/dev/null 2>&1; then
+        eff_ids="$("$NOCTALIA_BIN" msg config-get theme.templates.builtin_ids 2>/dev/null || true)"
+    fi
+    if [[ -n "$eff_ids" ]]; then
+        if [[ "$eff_ids" == *umbriel* ]]; then
+            _d_ok "Noctalia Umbriel template enabled (effective)"
+        else
+            _d_fail "Noctalia Umbriel template disabled by override" "remove builtin_ids from settings.toml"
+        fi
+    else
+        local override_rc=0
+        _d_settings_override_ids || override_rc=$?
+        if (( override_rc == 0 )); then
+            _d_ok "Noctalia Umbriel template enabled"
+        elif (( override_rc == 1 )); then
+            _d_fail "Noctalia Umbriel template disabled by settings.toml" "remove builtin_ids override or add \"umbriel\""
+        elif [[ -r "$nc_theme" ]] && grep -Eq 'builtin_ids[^#]*"umbriel"' "$nc_theme"; then
+            _d_ok "Noctalia Umbriel template enabled"
+        elif [[ -r "$nc_theme" ]]; then
+            _d_warn "Noctalia Umbriel template not in builtin_ids" "add \"umbriel\" to theme.toml"
+        fi
+    fi
+
+    if [[ -r "$XDG_STATE_HOME/noctalia/settings.toml" ]]; then
+        awk '
+            {
+                raw = $0
+                sub(/#.*/, "", raw)
+                if (raw ~ /^[[:space:]]*\[theme\]/ || raw ~ /^[[:space:]]*\[theme\.templates\]/) found = 1
+            }
+            END { exit !found }
+        ' "$XDG_STATE_HOME/noctalia/settings.toml" \
+            && _d_warn "settings.toml overrides [theme]" "keep theme.toml authoritative: remove [theme] sections from ~/.local/state/noctalia/settings.toml"
+    fi
+
+    if [[ -s "$ub_theme" ]] && grep -q '^\[colors\]' "$ub_theme"; then
+        if grep -q '{{' "$ub_theme"; then
+            _d_fail ".config/umbriel/noctalia.toml has unrendered placeholders" "run: noctalia msg templates-apply"
+        else
+            _d_ok ".config/umbriel/noctalia.toml"
+        fi
+    elif [[ -e "$ub_theme" ]]; then
+        _d_warn ".config/umbriel/noctalia.toml looks empty/invalid" "run: noctalia msg templates-apply"
+    else
+        _d_warn ".config/umbriel/noctalia.toml missing" "enable umbriel template + run: noctalia msg templates-apply"
+    fi
     case ":$PATH:" in
         *":$HOME/.local/bin:"*) _d_ok "~/.local/bin is in PATH" ;;
-        *) _d_fail "~/.local/bin is not in PATH" "Hyprland keybinds call cn45 from there" ;;
+        *) _d_fail "~/.local/bin is not in PATH" "Hyprland/Umbriel keybinds call cn45 from there" ;;
     esac
     if [[ -w "$CN45_STATE_DIR" ]]; then _d_ok "state dir writable ($CN45_STATE_DIR)"; else _d_fail "state dir not writable" "$CN45_STATE_DIR"; fi
     if [[ -d "$WALL_DIR" ]]; then _d_ok "wallpapers: $WALL_DIR"; else _d_warn "wallpaper dir missing" "$WALL_DIR"; fi
 
     _d_head "Runtime"
-    if cn45-has hyprctl && hyprctl version >/dev/null 2>&1; then
+    if cn45-has "$NOCTALIA_BIN"; then
+        local nc_out
+        if nc_out="$("$NOCTALIA_BIN" config validate 2>&1)"; then
+            _d_ok "Noctalia config valid"
+        else
+            _d_fail "Noctalia config invalid" ""
+            printf '%s\n' "$nc_out" | sed 's/^/      /'
+        fi
+    fi
+    if cn45-has umbriel && [[ -f "$XDG_CONFIG_HOME/umbriel/config.toml" ]]; then
+        local ub_out
+        if ub_out="$(umbriel config validate -c "$XDG_CONFIG_HOME/umbriel/config.toml" 2>&1)"; then
+            _d_ok "Umbriel config valid"
+        else
+            _d_fail "Umbriel config invalid" ""
+            printf '%s\n' "$ub_out" | sed 's/^/      /'
+        fi
+    fi
+    if [[ "$comp" == umbriel ]]; then
+        if cn45-has umbriel && umbriel outputs --json >/dev/null 2>&1; then
+            _d_ok "Umbriel running ($(umbriel --version 2>/dev/null | head -n1))"
+        else
+            _d_warn "Umbriel is not running" "(skipping live checks)"
+        fi
+    elif cn45-has hyprctl && hyprctl version >/dev/null 2>&1; then
         _d_ok "Hyprland running ($(hyprctl version -j 2>/dev/null | jq -r '.tag // .version // "?"' 2>/dev/null))"
         local errs
         errs="$(hyprctl configerrors 2>/dev/null || true)"

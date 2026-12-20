@@ -38,9 +38,9 @@ if status is-interactive
         alias la 'eza -lah --icons --git --group-directories-first'
     end
 
-    abbr -a in  'cn45 shell install'
-    abbr -a up  'cn45 shell update'
-    abbr -a rm! 'cn45 shell remove'
+    abbr -a in  'cn45 install'
+    abbr -a up  'cn45 update'
+    abbr -a rm! 'cn45 remove'
     abbr -a ff  fastfetch
     command -q neofetch; or alias neofetch fastfetch
 end

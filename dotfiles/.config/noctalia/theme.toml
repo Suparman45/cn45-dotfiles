@@ -1,17 +1,30 @@
+# Noctalia theme (declarative, dotfile-managed).
+# GUI changes are saved to ~/.local/state/noctalia/settings.toml and override
+# this file; keep palette/template selection here so cn45 stays in sync.
+
 [theme]
-mode = "dark"
-source = "custom"            # change to "wallpaper" to make colors follow the wallpaper
-custom_palette = "candy"
-wallpaper_scheme = "m3-content"
+mode = "dark"                # dark | light | auto (apps + templates)
+shell_mode = "dark"          # keep the Noctalia shell in the same mode
+source = "wallpaper"         # colors follow the current wallpaper
+wallpaper_scheme = "soft"
+custom_palette = "soft-candy"
+builtin = "Tokyo-Night"
+community_palette = "Zenbones"
+pure_black_dark = true
 
 [theme.templates]
 enable_builtin_templates = true
-builtin_ids = ["qt", "kcolorscheme", "hyprland", "kitty", "alacritty"]
+builtin_ids = ["alacritty", "btop", "foot", "gtk3", "gtk4", "hyprland", "kcolorscheme", "kitty", "luciole", "qt", "umbriel"]
+
+# Umbriel uses the built-in template (colors -> ~/.config/umbriel/noctalia.toml
+# and "noctalia.toml" appended to config.toml). Do not shadow it with a
+# [theme.templates.user.umbriel] entry.
 
 [theme.templates.user.hyprland_lua]
 input_path  = "~/.config/noctalia/templates/hypr-color.lua"
 output_path = "~/.config/hypr/noctalia-colors.lua"
-post_hook   = "hyprctl reload"
+# Safe in both sessions: reloads Hyprland when it is running, no-op under Umbriel.
+post_hook   = "command -v hyprctl >/dev/null 2>&1 && hyprctl reload >/dev/null 2>&1 || true"
 
 [theme.templates.user.kvantum]
 input_path  = "~/.local/share/cn45/kvantum/colors.template.ini"

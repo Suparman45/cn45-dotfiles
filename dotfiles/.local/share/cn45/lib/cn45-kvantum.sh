@@ -30,7 +30,12 @@ cn45_kvantum_main() {
     mv "$out/Noctalia.kvconfig.tmp" "$out/Noctalia.kvconfig"
     cp "$basedir/$base.svg" "$out/Noctalia.svg"
 
-    # Kvantum only reads ~/.config/Kvantum, so link it there
+    # Kvantum only reads ~/.config/Kvantum, so link it there. Prefer a relative
+    # target so a copied dotfiles tree or $HOME stays portable.
     [[ -d "$link" && ! -L "$link" ]] && mv "$link" "$link.old.$$"
-    ln -sfn "$out" "$link"
+    local target="$out"
+    if cn45-has realpath; then
+        target="$(realpath -m --relative-to="$(dirname "$link")" "$out")"
+    fi
+    ln -sfn "$target" "$link"
 }
