@@ -1,8 +1,6 @@
 # CN45 Dotfiles
 
-**Version 1.1** · UWSM + Hyprland / Umbriel + Noctalia
-
-Arch Linux dotfiles for UWSM-managed **Hyprland** and **Umbriel** sessions. Both compositors share the `cn45` engine and **Noctalia** as the shell, notification daemon, wallpaper/screenshot tool and theming source.
+Arch Linux based dotfiles with UWSM + Hyprland/Umbriel + Noctalia
 
 ## Install
 
