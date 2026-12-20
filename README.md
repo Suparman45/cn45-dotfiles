@@ -36,15 +36,15 @@ cn45 doctor
 cn45 version
 ```
 
-## What's new in 1.5
+## What's new in 1.1
 
 - **Hyprland + Umbriel support** through one shared `cn45` engine and a UWSM environment mirrored for Umbriel.
 - **Native layout switching** with Noctalia toast notifications: Hyprland `dwindle / master / scrolling / monocle`, Umbriel `scrolling / dwindle / master / stacking`.
 - **`cn45 layout [status|cycle|<layout>]`** as the single layout switcher for both sessions.
 - **HJKL and arrow-key layout controls**, plus tab groups, focus/move, resize, consume/expel and master controls.
 - **Noctalia ↔ compositor color sync**, including the built-in `umbriel` template and automatic reload.
-- **Direct package commands** (`cn45 install|update|remove|boreup`); the old `cn45 shell` command has been removed.
-- Fixes for theme overrides, layout application, notification payloads, shell configuration and config validation (see [changelog](changelog)).
+- **Direct package commands** (`cn45 install|update|remove|boreup`).
+- Fixes for theme overrides, layout application, notification payloads, shell configuration and config validation
 
 ## Project structure
 
@@ -85,9 +85,7 @@ cn45 version
 | `cn45 boreup [0\|1]` | Set `kernel.sched_bore` (BORE kernel only; default `1`) |
 | `cn45 noct <...>` | Noctalia CLI/helper bridge (`completions`, `config`, `dmenu`, `firefox-theme`, `msg`, `plugins`, `theme`) |
 | `cn45 doctor` | Check dependencies, session, theme/template state and live compositor health |
-| `cn45 version` | Print the installed version (`cn45 1.5`) |
-
-Package management uses the direct subcommands above. `cn45 shell` is no longer available and exits with `unknown command: shell`.
+| `cn45 version` | Print the installed version (`cn45 1.1`) |
 
 ## Native layouts and Noctalia notifications
 
