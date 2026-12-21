@@ -1,8 +1,6 @@
 # CN45 Dotfiles
 
-
-
-Arch Linux based dotfiles UWSM + Hyprland / Umbriel + Noctalia
+Arch Linux based dotfiles with UWSM + Hyprland/Umbriel + Noctalia
 
 ## Install
 
