@@ -1,5 +1,5 @@
 ==================================
-Unreleased
+Version  1.2
 ==================================
 
 ### Added
@@ -10,6 +10,14 @@ Unreleased
 - `install.sh` records the repo root in `~/.local/state/cn45/repo-root` for `cn45 sync` / `cn45 theme`
 - `scripts/release.sh` release helper (bump VERSION/M.version/README/changelog, commit, tag, optional push)
 - `scripts/check.sh`, `tests/smoke.sh` isolated smoke tests and `.github/workflows/ci.yml` CI workflow
+
+### Changed
+- Version bumped to 1.2
+- `README.md` documents sync, theme, release tooling, CI and the new doctor checks
+- Fish completions include `sync`, `theme` and `doctor --json`
+
+### Fixed
+- Restored `changelog` content and aligned version references to 1.2
 
 ==================================
 Version  1.1

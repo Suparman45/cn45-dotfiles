@@ -4,7 +4,7 @@
 -- ==========================================================================
 local M = {}
 
-M.version = "1.1"
+M.version = "1.2"
 M.prefix  = "cn45"   -- fixed on purpose: the bash side refuses any other prefix
 
 M.home       = os.getenv("HOME") or ("/home/" .. (os.getenv("USER") or ""))

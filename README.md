@@ -36,15 +36,14 @@ cn45 doctor
 cn45 version
 ```
 
-## What's new in 1.1
+## What's new in 1.2
 
-- **Hyprland + Umbriel support** through one shared `cn45` engine and a UWSM environment mirrored for Umbriel.
-- **Native layout switching** with Noctalia toast notifications: Hyprland `dwindle / master / scrolling / monocle`, Umbriel `scrolling / dwindle / master / stacking`.
-- **`cn45 layout [status|cycle|<layout>]`** as the single layout switcher for both sessions.
-- **HJKL and arrow-key layout controls**, plus tab groups, focus/move, resize, consume/expel and master controls.
-- **Noctalia ↔ compositor color sync**, including the built-in `umbriel` template and automatic reload.
-- **Direct package commands** (`cn45 install|update|remove|boreup`).
-- Fixes for theme overrides, layout application, notification payloads, shell configuration and config validation
+- **`cn45 sync`** to compare and synchronize the dotfiles repo with live `$HOME`, with `sync.manifest` exclusions, backups, `--dry-run`, `--to-live`, `--from-live` and `--link`.
+- **`cn45 theme`** to inspect declarative vs live theme state, snapshot live generated files to the repo, remove live `[theme]` overrides and edit `theme.toml` keys with validation.
+- **`cn45 doctor --json`** plus version consistency checks across `VERSION`, `M.version`, repo and README.
+- **Release and CI tooling**: `scripts/release.sh`, `scripts/check.sh`, isolated smoke tests in `tests/smoke.sh` and GitHub Actions CI.
+- **Installer/engine integration**: `install.sh` records the repo root for `cn45 sync` / `cn45 theme`; fish completions updated.
+- All 1.1 highlights remain: Hyprland + Umbriel sessions, native layout switching with Noctalia toasts, layout key layer, Noctalia color sync and `cn45 doctor`.
 
 ## Project structure
 
@@ -90,7 +89,7 @@ cn45 version
 | `cn45 boreup [0\|1]` | Set `kernel.sched_bore` (BORE kernel only; default `1`) |
 | `cn45 noct <...>` | Noctalia CLI/helper bridge (`completions`, `config`, `dmenu`, `firefox-theme`, `msg`, `plugins`, `theme`) |
 | `cn45 doctor [--json]` | Check dependencies, session, version consistency, theme/template state and live compositor health |
-| `cn45 version` | Print the installed version (`cn45 1.1`) |
+| `cn45 version` | Print the installed version (`cn45 1.2`) |
 
 ### Sync, theme and release tooling
 
