@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# cn45: single entry point.  cn45 <run|ctrl|look|layout|kvantum|noct|doctor|version> [args...]
+# cn45: single entry point.  cn45 <run|ctrl|look|layout|sync|theme|kvantum|noct|doctor|version> [args...]
 # https://github.com/Suparman45
 set -Eeuo pipefail
 
@@ -21,6 +21,10 @@ cn45: Hyprland + Umbriel + Noctalia engine
   cn45 ctrl --<flag> [target]              power, volume, gamemode, clip, ...
   cn45 look -w|-s <target>                 wallpaper, screenshots
   cn45 layout [status|cycle|<layout>]      switch native layout (Noctalia toast)
+  cn45 sync [status|--to-live|--from-live|--link]
+                                           compare or sync repo <-> live dotfiles
+  cn45 theme [status|export|reset|apply|set]
+                                           inspect, snapshot or repair Noctalia theme
   cn45 kvantum                             rebuild the Kvantum theme
   cn45 install|-i <pkg...>                 install packages (paru/yay/pacman)
   cn45 update|-U                           update system packages
@@ -36,10 +40,27 @@ USAGE
 sub="${1:-help}"
 shift $(( $# ? 1 : 0 ))
 case "$sub" in
-    run|ctrl|look|layout|doctor|kvantum)
+    run|ctrl|look|layout|kvantum)
         _cn45_load cn45-core.sh
         _cn45_load "cn45-$sub.sh"
         "cn45_${sub}_main" "$@"
+        ;;
+    doctor)
+        _cn45_load cn45-core.sh
+        _cn45_load cn45-sync.sh
+        _cn45_load cn45-doctor.sh
+        cn45_doctor_main "$@"
+        ;;
+    sync)
+        _cn45_load cn45-core.sh
+        _cn45_load cn45-sync.sh
+        cn45_sync_main "$@"
+        ;;
+    theme)
+        _cn45_load cn45-core.sh
+        _cn45_load cn45-sync.sh
+        _cn45_load cn45-theme.sh
+        cn45_theme_main "$@"
         ;;
     install|-i|update|-U|remove|-r|boreup)
         _cn45_load cn45-core.sh

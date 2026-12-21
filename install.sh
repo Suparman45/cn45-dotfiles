@@ -164,6 +164,13 @@ deploy() {
         (( DRY )) || grep -q '[^[:space:]]' "$HOME/$rel" || rm -f -- "$HOME/$rel"
     done
     run mkdir -p "$HOME/Pictures/wallpapers" "$HOME/Pictures/Screenshots" "$HOME/.config/cn45/hypr.d"
+    # Remember the repo location so `cn45 sync` / `cn45 theme` work from anywhere.
+    if (( ! DRY )); then
+        mkdir -p -- "${XDG_STATE_HOME:-$HOME/.local/state}/cn45"
+        printf '%s\n' "$ROOT" > "${XDG_STATE_HOME:-$HOME/.local/state}/cn45/repo-root"
+    else
+        echo "    [dry-run] record repo root ${XDG_STATE_HOME:-$HOME/.local/state}/cn45/repo-root -> $ROOT"
+    fi
 }
 
 services() {

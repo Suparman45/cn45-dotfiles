@@ -10,14 +10,43 @@ fi
 _CN45_DOCTOR_LOADED=1
 
 cn45_doctor_main() {
-    local ok=0 warn=0 fail=0 c
+    local ok=0 warn=0 fail=0 c json=0 arg
+    local -a records=()
+    while (( $# )); do
+        arg="$1"; shift
+        case "$arg" in
+            --json) json=1 ;;
+            -h|--help)
+                printf 'Usage: cn45 doctor [--json]\n'
+                return 0
+                ;;
+            *) printf '[cn45] doctor: unknown option: %s\n' "$arg" >&2; return 2 ;;
+        esac
+    done
     local G="\033[1;32m" Y="\033[1;33m" R="\033[1;31m" D="\033[2m" N="\033[0m"
-    [[ -t 1 && -z "${NO_COLOR:-}" ]] || { G=""; Y=""; R=""; D=""; N=""; }
+    if [[ "$json" == 1 || ! -t 1 || -n "${NO_COLOR:-}" ]]; then G=""; Y=""; R=""; D=""; N=""; fi
 
-    _d_ok()   { printf "  ${G}✓${N} %s\n" "$1"; ok=$((ok + 1)); }
-    _d_warn() { printf "  ${Y}!${N} %s ${D}%s${N}\n" "$1" "${2:-}"; warn=$((warn + 1)); }
-    _d_fail() { printf "  ${R}✗${N} %s ${D}%s${N}\n" "$1" "${2:-}"; fail=$((fail + 1)); }
-    _d_head() { printf "\n%s\n" "$1"; }
+    _d_record() { # <ok|warn|fail> <message> [detail]
+        records+=("$1"$'\t'"$2"$'\t'"${3:-}")
+    }
+    _d_ok() {
+        _d_record ok "$1" ""
+        if [[ "$json" == 0 ]]; then printf "  ${G}✓${N} %s\n" "$1"; fi
+        ok=$((ok + 1))
+    }
+    _d_warn() {
+        _d_record warn "$1" "${2:-}"
+        if [[ "$json" == 0 ]]; then printf "  ${Y}!${N} %s ${D}%s${N}\n" "$1" "${2:-}"; fi
+        warn=$((warn + 1))
+    }
+    _d_fail() {
+        _d_record fail "$1" "${2:-}"
+        if [[ "$json" == 0 ]]; then printf "  ${R}✗${N} %s ${D}%s${N}\n" "$1" "${2:-}"; fi
+        fail=$((fail + 1))
+    }
+    _d_head() {
+        if [[ "$json" == 0 ]]; then printf "\n%s\n" "$1"; fi
+    }
 
     _d_cmd() { # <required|optional> <command> <what it is for>
         if cn45-has "$2"; then _d_ok "$2"
@@ -26,7 +55,7 @@ cn45_doctor_main() {
         fi
     }
 
-    printf "cn45 %s: doctor\n" "$CN45_VERSION"
+    if [[ "$json" == 0 ]]; then printf "cn45 %s: doctor\n" "$CN45_VERSION"; fi
 
     _d_head "Core (required)"
     _d_cmd required jq                  "JSON parsing"
@@ -97,7 +126,8 @@ cn45_doctor_main() {
     _d_head "Layout"
     local f
     for f in lib/cn45-core.sh lib/cn45-run.sh lib/cn45-ctrl.sh lib/cn45-look.sh \
-             lib/cn45-layout.sh lib/cn45-doctor.sh lib/cn45-kvantum.sh lib/cn45-shell.sh \
+             lib/cn45-layout.sh lib/cn45-sync.sh lib/cn45-theme.sh lib/cn45-doctor.sh \
+             lib/cn45-kvantum.sh lib/cn45-shell.sh sync.manifest \
              hypr/land.lua hypr/loader.lua hypr/cn45.lua \
              umbriel/settings.toml umbriel/env.toml umbriel/style.toml \
              umbriel/winrules.toml umbriel/keybinds.toml; do
@@ -255,6 +285,38 @@ cn45_doctor_main() {
     if [[ -w "$CN45_STATE_DIR" ]]; then _d_ok "state dir writable ($CN45_STATE_DIR)"; else _d_fail "state dir not writable" "$CN45_STATE_DIR"; fi
     if [[ -d "$WALL_DIR" ]]; then _d_ok "wallpapers: $WALL_DIR"; else _d_warn "wallpaper dir missing" "$WALL_DIR"; fi
 
+    _d_head "Version"
+    local lua_ver
+    lua_ver="$(sed -n 's/^M\.version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' \
+        "$CN45_DATA_DIR/hypr/cn45.lua" 2>/dev/null | head -n1)"
+    if [[ "$lua_ver" == "$CN45_VERSION" ]]; then
+        _d_ok "VERSION matches M.version ($CN45_VERSION)"
+    else
+        _d_fail "VERSION/M.version mismatch" "VERSION=$CN45_VERSION cn45.lua=${lua_ver:-?}"
+    fi
+    local repo_ver=""
+    if declare -F cn45_repo_root >/dev/null 2>&1 && repo_ver="$(cn45_repo_root "" 1 2>/dev/null)"; then
+        local ver_re="${CN45_VERSION//./\\.}" repo_version
+        repo_version="$(tr -d '[:space:]' < "$repo_ver/dotfiles/.local/share/cn45/VERSION" 2>/dev/null || true)"
+        if [[ "$repo_version" == "$CN45_VERSION" ]]; then
+            _d_ok "repo VERSION matches live ($repo_version)"
+        else
+            _d_warn "repo VERSION differs from live" "repo=${repo_version:-?} live=$CN45_VERSION"
+        fi
+        if [[ -r "$repo_ver/README.md" ]] && grep -Eq "What's new in ${ver_re}|cn45 ${ver_re}|Version[[:space:]]+${ver_re}" "$repo_ver/README.md"; then
+            _d_ok "README references version $CN45_VERSION"
+        else
+            _d_warn "README version mention not found" "expected What's new in $CN45_VERSION"
+        fi
+        if [[ -r "$repo_ver/dotfiles/.local/share/cn45/sync.manifest" ]]; then
+            _d_ok "sync manifest present"
+        else
+            _d_fail "sync manifest missing" "$repo_ver/dotfiles/.local/share/cn45/sync.manifest"
+        fi
+    else
+        _d_warn "dotfiles repo not found" "use --repo/CN45_REPO or run from the repo for sync/theme checks"
+    fi
+
     _d_head "Runtime"
     if cn45-has "$NOCTALIA_BIN"; then
         local nc_out
@@ -262,7 +324,7 @@ cn45_doctor_main() {
             _d_ok "Noctalia config valid"
         else
             _d_fail "Noctalia config invalid" ""
-            printf '%s\n' "$nc_out" | sed 's/^/      /'
+            if [[ "$json" == 0 ]]; then printf '%s\n' "$nc_out" | sed 's/^/      /'; fi
         fi
     fi
     if cn45-has umbriel && [[ -f "$XDG_CONFIG_HOME/umbriel/config.toml" ]]; then
@@ -271,7 +333,7 @@ cn45_doctor_main() {
             _d_ok "Umbriel config valid"
         else
             _d_fail "Umbriel config invalid" ""
-            printf '%s\n' "$ub_out" | sed 's/^/      /'
+            if [[ "$json" == 0 ]]; then printf '%s\n' "$ub_out" | sed 's/^/      /'; fi
         fi
     fi
     if [[ "$comp" == umbriel ]]; then
@@ -284,13 +346,26 @@ cn45_doctor_main() {
         _d_ok "Hyprland running ($(hyprctl version -j 2>/dev/null | jq -r '.tag // .version // "?"' 2>/dev/null))"
         local errs
         errs="$(hyprctl configerrors 2>/dev/null || true)"
-        if [[ -z "${errs//[[:space:]]/}" ]]; then _d_ok "no config errors"; else _d_fail "Hyprland reports config errors" ""; printf '%s\n' "$errs" | sed 's/^/      /'; fi
+        if [[ -z "${errs//[[:space:]]/}" ]]; then _d_ok "no config errors"; else _d_fail "Hyprland reports config errors" ""; if [[ "$json" == 0 ]]; then printf '%s\n' "$errs" | sed 's/^/      /'; fi; fi
     else
         _d_warn "Hyprland is not running" "(skipping live checks)"
     fi
     if pgrep -x noctalia >/dev/null 2>&1; then _d_ok "noctalia running"; else _d_warn "noctalia not running" "run: cn45 ctrl --refresh"; fi
     if [[ -f "$CN45_STATE_DIR/gamemode.state" ]]; then _d_warn "gamemode is ON" "(cn45 ctrl --gamemode off)"; fi
 
-    printf "\n%s ok, %s warnings, %s failed\n" "$ok" "$warn" "$fail"
+    if [[ "$json" == 1 ]]; then
+        if cn45-has jq; then
+            printf '%s\n' "${records[@]}" | jq -R -s \
+                --argjson ok "$ok" --argjson warnings "$warn" --argjson failed "$fail" '
+                split("\n")
+                | map(select(length > 0) | split("\t")
+                    | {status: .[0], message: .[1], detail: (.[2] // "")})
+                | {ok: $ok, warnings: $warnings, failed: $failed, checks: .}'
+        else
+            printf '{"ok":%s,"warnings":%s,"failed":%s,"checks":[]}\n' "$ok" "$warn" "$fail"
+        fi
+    else
+        printf "\n%s ok, %s warnings, %s failed\n" "$ok" "$warn" "$fail"
+    fi
     (( fail == 0 ))
 }

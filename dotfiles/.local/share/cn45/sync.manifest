@@ -1,0 +1,36 @@
+# cn45 sync manifest: <class> <path relative to dotfiles/>
+#
+# generated : Noctalia template outputs. Repo keeps a snapshot, but live files
+#             are rewritten by Noctalia; excluded from sync unless
+#             --include-generated is given.
+# keep      : machine-specific files; never overwritten or copied by sync.
+# nwg       : GTK files owned by nwg-look; never overwritten or linked.
+#
+# Anything not listed is a normal managed dotfile.
+
+generated .config/alacritty/themes/noctalia.toml
+generated .config/btop/themes/noctalia.theme
+generated .config/foot/themes/noctalia
+generated .config/gtk-3.0/noctalia.css
+generated .config/gtk-3.0/noctalia-extensions.css
+generated .config/gtk-4.0/noctalia.css
+generated .config/gtk-4.0/noctalia-extensions.css
+generated .config/hypr/noctalia-colors.lua
+generated .config/hypr/noctalia.lua
+generated .config/kitty/themes/noctalia.conf
+generated .config/luciole/colors.toml
+generated .config/qt5ct/colors/noctalia.conf
+generated .config/qt6ct/colors/noctalia.conf
+generated .config/umbriel/noctalia.toml
+generated .local/share/cn45/kvantum/colors.ini
+generated .local/share/cn45/kvantum/Noctalia/Noctalia.kvconfig
+generated .local/share/cn45/kvantum/Noctalia/Noctalia.svg
+generated .local/share/color-schemes/noctalia.colors
+
+keep .config/hypr/monitors.lua
+keep .config/hypr/workspaces.lua
+keep .config/noctalia/.face
+
+nwg .config/gtk-3.0/settings.ini
+nwg .config/gtk-4.0/settings.ini
+nwg .gtkrc-2.0

@@ -1,10 +1,8 @@
 # CN45 Dotfiles
 
-**Version 1.5** · UWSM + Hyprland / Umbriel + Noctalia
 
-Arch Linux dotfiles for UWSM-managed **Hyprland** and **Umbriel** sessions. Both compositors share the `cn45` engine and **Noctalia** as the shell, notification daemon, wallpaper/screenshot tool and theming source.
 
-See [changelog](changelog) for the full list of additions, changes and fixes in 1.5.
+Arch Linux based dotfiles UWSM + Hyprland / Umbriel + Noctalia
 
 ## Install
 
@@ -38,15 +36,15 @@ cn45 doctor
 cn45 version
 ```
 
-## What's new in 1.5
+## What's new in 1.1
 
 - **Hyprland + Umbriel support** through one shared `cn45` engine and a UWSM environment mirrored for Umbriel.
 - **Native layout switching** with Noctalia toast notifications: Hyprland `dwindle / master / scrolling / monocle`, Umbriel `scrolling / dwindle / master / stacking`.
 - **`cn45 layout [status|cycle|<layout>]`** as the single layout switcher for both sessions.
 - **HJKL and arrow-key layout controls**, plus tab groups, focus/move, resize, consume/expel and master controls.
 - **Noctalia ↔ compositor color sync**, including the built-in `umbriel` template and automatic reload.
-- **Direct package commands** (`cn45 install|update|remove|boreup`); the old `cn45 shell` command has been removed.
-- Fixes for theme overrides, layout application, notification payloads, shell configuration and config validation (see [changelog](changelog)).
+- **Direct package commands** (`cn45 install|update|remove|boreup`).
+- Fixes for theme overrides, layout application, notification payloads, shell configuration and config validation
 
 ## Project structure
 
@@ -55,10 +53,13 @@ cn45 version
 | `install.sh` | Installer, backup/restore and package setup |
 | `dotfiles/` | Files deployed to `$HOME` (`.config/`, `.local/`, shell rc files) |
 | `dotfiles/.local/bin/cn45` | Main CLI dispatcher |
-| `dotfiles/.local/share/cn45/` | Shared engine: bash libraries, Hyprland Lua modules, Umbriel includes, Kvantum assets, `VERSION` |
+| `dotfiles/.local/share/cn45/` | Shared engine: bash libraries, Hyprland Lua modules, Umbriel includes, Kvantum assets, `sync.manifest`, `VERSION` |
 | `dotfiles/.config/umbriel/config.toml` | Umbriel entrypoint and include list |
 | `dotfiles/.config/noctalia/` | Declarative theme, palettes and custom Hyprland color template |
 | `dotfiles/.config/uwsm/` | UWSM environment files for Hyprland and Umbriel |
+| `scripts/release.sh` | Release helper: bump versions, update changelog, commit and tag |
+| `scripts/check.sh`, `tests/smoke.sh` | Local/CI checks and isolated smoke tests |
+| `.github/workflows/ci.yml` | GitHub Actions CI for syntax checks and smoke tests |
 | `packages/core.txt`, `theme.txt`, `apps.txt` | Package lists |
 | `changelog` | Release notes |
 
@@ -80,16 +81,34 @@ cn45 version
 | `cn45 look -w <target>` | Wallpaper: `random`, `next`, `prev`, `get`, `set <img>`, `gallery` |
 | `cn45 look -s <target>` | Screenshot: `area`, `edit`, `window`, `full`, `all`, `draw`; `color` for color picker |
 | `cn45 layout [status\|cycle\|<layout>]` | Query or switch the active compositor's native layout and show the Noctalia toast |
+| `cn45 sync [status\|--to-live\|--from-live\|--link]` | Compare or synchronize the dotfiles repo with live `$HOME` (excludes generated/keep/nwg files; `--dry-run` supported) |
+| `cn45 theme [status\|export\|reset\|apply\|set]` | Inspect declarative vs live theme state, snapshot live generated files to the repo, remove `[theme]` overrides or edit `theme.toml` keys |
 | `cn45 kvantum` | Rebuild the Kvantum theme from the current Noctalia palette |
 | `cn45 install\|-i <pkg...>` | Install packages with `paru`/`yay`/`pacman` |
 | `cn45 update\|-U` | Update system packages |
 | `cn45 remove\|-r <pkg...>` | Remove packages and unused dependencies |
 | `cn45 boreup [0\|1]` | Set `kernel.sched_bore` (BORE kernel only; default `1`) |
 | `cn45 noct <...>` | Noctalia CLI/helper bridge (`completions`, `config`, `dmenu`, `firefox-theme`, `msg`, `plugins`, `theme`) |
-| `cn45 doctor` | Check dependencies, session, theme/template state and live compositor health |
-| `cn45 version` | Print the installed version (`cn45 1.5`) |
+| `cn45 doctor [--json]` | Check dependencies, session, version consistency, theme/template state and live compositor health |
+| `cn45 version` | Print the installed version (`cn45 1.1`) |
 
-Package management uses the direct subcommands above. `cn45 shell` is no longer available and exits with `unknown command: shell`.
+### Sync, theme and release tooling
+
+These helpers keep the repo and live environment consistent without touching the active palette by accident.
+
+- **`cn45 sync`** compares `dotfiles/` with `$HOME`. The repo root is resolved from `--repo DIR`, `CN45_REPO`, `~/.local/state/cn45/repo-root` (written by `install.sh`) or the current directory.
+  - `status` (default) lists managed drift and a separate generated-output summary.
+  - `--to-live` copies managed files repo → live with backups in `~/.local/state/cn45/backups/sync_*`; `--from-live` copies live → repo; `--link` replaces live managed files with symlinks to the repo.
+  - `sync.manifest` marks Noctalia template outputs as `generated` (excluded unless `--include-generated`), machine-specific files as `keep`, and nwg-look GTK files as `nwg`; `keep`/`nwg` are always skipped.
+  - `--dry-run` shows the plan; non-interactive runs require `--yes`.
+- **`cn45 theme`**:
+  - `status` shows `theme.toml`, any `[theme]` override in live `settings.toml`, live Noctalia values and generated snapshot drift.
+  - `export [--dry-run] [--yes]` copies live `theme.toml` and generated theme outputs into the repo snapshot.
+  - `reset [--dry-run] [--yes] [--apply]` removes `[theme*]` sections from live `settings.toml` (with a backup); `--apply` runs `noctalia msg templates-apply`.
+  - `apply` runs `noctalia msg templates-apply`; `set <key> <value>` updates a `[theme]` key in the repo copy (`--live` edits the live file, `--dry-run` previews).
+- **Release and checks**:
+  - `bash scripts/check.sh` runs bash/Lua/fish syntax checks, shellcheck (errors), manifest validation and isolated smoke tests; CI runs the same on push/PR.
+  - `scripts/release.sh <version> [--dry-run] [--allow-dirty] [--no-commit] [--no-tag] [--push]` updates `VERSION`, `M.version`, README version references and `changelog` (prepending a new entry), then commits and creates an annotated `v<version>` tag.
 
 ## Native layouts and Noctalia notifications
 
@@ -206,7 +225,7 @@ Theme, icons, cursor and fonts are managed with `nwg-look` (GTK 2/3/4 use `Tokyo
 
 ## More notes
 
-- `cn45 doctor` validates dependencies, compositor session, Noctalia/Umbriel config, template state and live config errors. Optional missing packages and a deliberate `settings.toml` theme override appear as warnings.
+- `cn45 doctor` validates dependencies, compositor session, version consistency, Noctalia/Umbriel config, template state and live config errors. Optional missing packages and a deliberate `settings.toml` theme override appear as warnings. Use `--json` for machine-readable output.
 - HDMI monitor brightness requires DDC/CI enabled in the monitor menu; the installer adds `i2c-dev` and the user to the `i2c` group, then log in again.
 - `aurmc` calls `aur-malware-check`, which is not included.
 - The `Super+O` panel requires the `suparman45/cn45-security` plugin.

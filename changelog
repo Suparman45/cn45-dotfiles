@@ -1,0 +1,49 @@
+==================================
+Unreleased
+==================================
+
+### Added
+- `cn45 sync [status|--to-live|--from-live|--link]` for comparing and synchronizing the dotfiles repo with live `$HOME`
+- `dotfiles/.local/share/cn45/sync.manifest` classifying managed, generated (Noctalia outputs), machine-specific (`keep`) and nwg-look (`nwg`) files
+- `cn45 theme [status|export|reset|apply|set]` to inspect declarative vs live theme state, snapshot live theme outputs to the repo, remove `[theme]` overrides and update `theme.toml` keys
+- `cn45 doctor --json` plus version consistency checks (`VERSION`, `M.version`, repo version, README mention)
+- `install.sh` records the repo root in `~/.local/state/cn45/repo-root` for `cn45 sync` / `cn45 theme`
+- `scripts/release.sh` release helper (bump VERSION/M.version/README/changelog, commit, tag, optional push)
+- `scripts/check.sh`, `tests/smoke.sh` isolated smoke tests and `.github/workflows/ci.yml` CI workflow
+
+==================================
+Version  1.1
+==================================
+
+### Added
+- Umbriel support alongside Hyprland, sharing one `cn45` engine
+- UWSM Umbriel environment (`~/.config/uwsm/env-umbriel`)
+- `cn45 layout [status|cycle|<layout>]` for both Hyprland and Umbriel
+- Native layouts: Hyprland (`dwindle`, `master`, `scrolling`, `monocle`), Umbriel (`scrolling`, `dwindle`, `master`, `stacking`)
+- Noctalia toast on every layout change
+- JSON notification payloads in `cn45-notify` (fallback to `notify-send`)
+- Full layout key layer (`Super+Alt`): cycle/set layout, focus, move/swap, tabs/groups, resize, center, maximize
+- 135 native Umbriel keybinds (session, apps, workspaces, scratchpad, layouts, media, screenshots)
+- Noctalia color sync for Hyprland and Umbriel, plus alacritty, btop, foot, GTK 3/4, kvantum, kitty, qt5ct/qt6ct
+- Expanded `cn45 doctor` checks (Umbriel config, templates, theme overrides, qt colors, layout files)
+- Rewritten `README.md`
+
+### Changed
+- Version bumped to 1.1
+- Hyprland now uses native layouts via `cn.layout` (replaces `lua:fusion`)
+- Umbriel layout keybinds now call `cn45 layout ...`
+- Layout notifications go through Noctalia, not the compositor
+- qt5ct/qt6ct and Kvantum paths are portable (`~` and relative links)
+- CLI usage, fish completion, and `cn45 version` updated
+- Renamed `bash_profile` to `.bash_profile`
+
+### Fixed
+- Theme config now comes only from `theme.toml` and the built-in `umbriel` template
+- Umbriel template conflict and colors not applying
+- Layout apply and status for Hyprland and Umbriel
+- Notification payload (`timeout_ms`, icon)
+- Arrow-key keybind conflicts
+- `cn45 install|update|remove|boreup` dispatch
+- Shell integration (`.bash_profile`, `.bashrc`, fish)
+- GTK and nwg-look coexistence
+- Config and syntax validation
