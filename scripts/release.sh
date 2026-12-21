@@ -8,7 +8,7 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION_FILE="$ROOT/dotfiles/.local/share/cn45/VERSION"
 LUA_FILE="$ROOT/dotfiles/.local/share/cn45/hypr/cn45.lua"
 README="$ROOT/README.md"
-CHANGELOG="$ROOT/changelog"
+CHANGELOG="$ROOT/changelog.md"
 
 DRY=0 ALLOW_DIRTY=0 NO_COMMIT=0 NO_TAG=0 PUSH=0 FORCE_TAG=0
 
@@ -169,7 +169,7 @@ if (( NO_COMMIT )); then
     exit 0
 fi
 
-git -C "$ROOT" add -- README.md changelog \
+git -C "$ROOT" add -- README.md changelog.md \
     dotfiles/.local/share/cn45/VERSION dotfiles/.local/share/cn45/hypr/cn45.lua
 git -C "$ROOT" commit -m "Release v$NEW"
 

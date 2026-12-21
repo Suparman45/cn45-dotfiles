@@ -58,7 +58,7 @@ cn45 version
 | `scripts/check.sh`, `tests/smoke.sh` | Local/CI checks and isolated smoke tests |
 | `.github/workflows/ci.yml` | GitHub Actions CI for syntax checks and smoke tests |
 | `packages/core.txt`, `theme.txt`, `apps.txt` | Package lists |
-| `changelog` | Release notes |
+| `changelog.md` | Release notes |
 
 ## Sessions and UWSM
 
@@ -105,7 +105,7 @@ These helpers keep the repo and live environment consistent without touching the
   - `apply` runs `noctalia msg templates-apply`; `set <key> <value>` updates a `[theme]` key in the repo copy (`--live` edits the live file, `--dry-run` previews).
 - **Release and checks**:
   - `bash scripts/check.sh` runs bash/Lua/fish syntax checks, shellcheck (errors), manifest validation and isolated smoke tests; CI runs the same on push/PR.
-  - `scripts/release.sh <version> [--dry-run] [--allow-dirty] [--no-commit] [--no-tag] [--push]` updates `VERSION`, `M.version`, README version references and `changelog` (prepending a new entry), then commits and creates an annotated `v<version>` tag.
+  - `scripts/release.sh <version> [--dry-run] [--allow-dirty] [--no-commit] [--no-tag] [--push]` updates `VERSION`, `M.version`, README version references and `changelog.md` (prepending a new entry), then commits and creates an annotated `v<version>` tag.
 
 ## Native layouts and Noctalia notifications
 
