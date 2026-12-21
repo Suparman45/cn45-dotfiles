@@ -1,4 +1,5 @@
 Version  1.2
+==================================
 
 ### Added
 - `cn45 sync [status|--to-live|--from-live|--link]` for comparing and synchronizing the dotfiles repo with live `$HOME`
@@ -17,7 +18,7 @@ Version  1.2
 ### Fixed
 - Restored `changelog` content and aligned version references to 1.2
 
-==================================
+
 Version  1.1
 ==================================
 
@@ -54,8 +55,8 @@ Version  1.1
 - GTK and nwg-look coexistence
 - Config and syntax validation
 
-==================================
-Version 1
+
+Version 1.0
 ==================================
 
 ##  V1 First Realease
