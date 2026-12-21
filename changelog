@@ -55,3 +55,33 @@ Version  1.1
 - Shell integration (`.bash_profile`, `.bashrc`, fish)
 - GTK and nwg-look coexistence
 - Config and syntax validation
+
+==================================
+Version 1
+==================================
+
+##  V1 First Realease
+
+CN45 Dotfiles for UWSM + Hyprland + Noctalia.
+
+### Features
+- Installer with `--dry-run` (preview) and `--restore` (revert configs)
+- Screenshot: area, annotate, window, active monitor, all monitors
+- Color picker, night light, clipboard history
+- Wallpaper gallery, random, previous, next
+- Volume and brightness control (media keys or Super shortcuts)
+- Launcher and control center
+- Dynamic theming from Noctalia (colors or wallpaper)
+- Kvantum theme for Qt, rebuild with `cn45 kvantum`
+- GTK 2/3/4 theme (Tokyonight-Dark), managed with `nwg-look`
+- kitty & alacritty with transparency + blur
+- fish with Starship prompt, fastfetch on open, abbreviations `in`, `up`, `rm!`, `ff`
+- `cn45` command: `install`, `update`, `remove`, `boreup`, `doctor`, `kvantum`
+- Shell files included: `.bashrc`, `.bash_profile`, `.profile`, `.zshrc`, `.gtkrc-2.0` (old ones backed up)
+
+### Notes
+- After login, run: `noctalia msg templates-apply && cn45 doctor`
+- Noctalia GUI settings (`settings.toml`) override the `.toml` files here
+- HDMI brightness needs DDC/CI enabled in the monitor menu
+- `aurmc` needs `aur-malware-check` (not included)
+- `Super+O` panel needs the `suparman45/cn45-security` plugin
