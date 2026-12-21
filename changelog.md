@@ -1,6 +1,4 @@
-==================================
 Version  1.2
-==================================
 
 ### Added
 - `cn45 sync [status|--to-live|--from-live|--link]` for comparing and synchronizing the dotfiles repo with live `$HOME`
