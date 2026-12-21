@@ -1,8 +1,8 @@
 return {
-    primary    = "9180cb",
-    secondary  = "ac6ec4",
-    tertiary   = "c270b0",
+    primary    = "bd93f9",
+    secondary  = "ff79c6",
+    tertiary   = "8be9fd",
     surface    = "000000",
-    outline    = "686574",
+    outline    = "6d728b",
     shadow     = "000000",
 }
