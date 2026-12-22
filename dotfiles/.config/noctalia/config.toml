@@ -1,5 +1,12 @@
 # Note: changes made in the GUI are saved to settings.toml and OVERRIDE this file.
 
+# Custom plugin source available from the start in Settings -> Plugins.
+[[plugins.source]]
+name = "cn45-plugins"
+kind = "git"
+location = "https://github.com/Suparman45/cn45-plugins"
+enabled = true
+
 [shell]
 polkit_agent = true
 clipboard_enabled = true

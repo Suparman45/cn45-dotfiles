@@ -52,7 +52,7 @@ cn45 version
 | `dotfiles/.local/bin/cn45` | Main CLI dispatcher |
 | `dotfiles/.local/share/cn45/` | Shared engine: bash libraries, Hyprland Lua modules, Umbriel includes, Kvantum assets, `sync.manifest`, `VERSION` |
 | `dotfiles/.config/umbriel/config.toml` | Umbriel entrypoint and include list |
-| `dotfiles/.config/noctalia/` | Declarative theme, palettes and custom Hyprland color template |
+| `dotfiles/.config/noctalia/` | Declarative config (including the `cn45-plugins` plugin source), theme, palettes and custom Hyprland color template |
 | `dotfiles/.config/uwsm/` | UWSM environment files for Hyprland and Umbriel |
 | `scripts/release.sh` | Release helper: bump versions, update changelog, commit and tag |
 | `scripts/check.sh`, `tests/smoke.sh` | Local/CI checks and isolated smoke tests |
@@ -225,5 +225,5 @@ Theme, icons, cursor and fonts are managed with `nwg-look` (GTK 2/3/4 use `Tokyo
 - `cn45 doctor` validates dependencies, compositor session, version consistency, Noctalia/Umbriel config, template state and live config errors. Optional missing packages and a deliberate `settings.toml` theme override appear as warnings. Use `--json` for machine-readable output.
 - HDMI monitor brightness requires DDC/CI enabled in the monitor menu; the installer adds `i2c-dev` and the user to the `i2c` group, then log in again.
 - `aurmc` calls `aur-malware-check`, which is not included.
-- The `Super+O` panel requires the `suparman45/cn45-security` plugin.
+- `~/.config/noctalia/config.toml` pre-seeds the `cn45-plugins` plugin source, so it appears in **Settings → Plugins** from the start; enable `suparman45/cn45-security` there to use the `Super+O` panel.
 - Layout keys differ by compositor only for the extra mode: `Super+Alt+O` = monocle on Hyprland, `Super+Alt+B` = stacking on Umbriel.
