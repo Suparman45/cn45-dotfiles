@@ -11,8 +11,6 @@ _CN45_CTRL_LOADED=1
 
 # shellcheck source=/dev/null
 source "$CN45_LIB_DIR/cn45-run.sh"
-# shellcheck source=/dev/null
-source "$CN45_LIB_DIR/cn45-clean.sh"
 
 # ----------------------------------------------------------
 # Config (all overridable from the environment)
