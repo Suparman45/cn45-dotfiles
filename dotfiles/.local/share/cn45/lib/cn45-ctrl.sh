@@ -20,10 +20,6 @@ APP_BAR="${APP_BAR:-noctalia}"
 CMD_PANEL="${CN45_CMD_PANEL:-control-center}"   # panel opened by SUPER+C (--cmd)
 GAMEMODE_STATE="$CN45_STATE_DIR/gamemode.state" # read by hypr/configs/gamemode.lua too
 
-TH_YELLOW=10
-TH_RED=30
-UPD_ICON="󰏗"
-
 mkdir -p "$CN45_STATE_DIR"
 
 # ----------------------------------------------------------
@@ -219,47 +215,6 @@ _wpctl_get() { # <wpctl target>; percent, or "muted"
 }
 volume_get() { _wpctl_get @DEFAULT_AUDIO_SINK@; }
 mic_get()    { _wpctl_get @DEFAULT_AUDIO_SOURCE@; }
-
-# ==========================================================
-# SYSTEM UPDATES
-# ==========================================================
-detect_helper() {
-    if   cn45-has paru; then echo paru
-    elif cn45-has yay;  then echo yay
-    else echo pacman
-    fi
-}
-
-# JSON for a bar widget
-get_sys_json() {
-    local total=0 class="green"
-    if cn45-has checkupdates; then
-        total="$(checkupdates 2>/dev/null | wc -l)"
-    fi
-    (( total >= TH_YELLOW )) && class="yellow"
-    (( total >= TH_RED ))    && class="red"
-
-    printf '{ "text": "%s %d", "class": "%s", "tooltip": "System updates: %d" }\n' \
-        "$UPD_ICON" "$total" "$class" "$total"
-    return 0
-}
-
-get_sys_update() {
-    local pm lock="/var/lib/pacman/db.lck" waited=0
-    pm="$(detect_helper)"
-
-    while [[ -f "$lock" ]]; do
-        (( waited++ >= 60 )) && { err "pacman database is locked (see: cn45 ctrl --optimize)"; return 1; }
-        sleep 1
-    done
-
-    # AUR helpers (paru/yay) must not be run through sudo
-    if [[ "$pm" == "pacman" ]]; then
-        _cn45_launch -s a "$APP_TERM" -e sudo pacman -Syu
-    else
-        _cn45_launch -s a "$APP_TERM" -e "$pm" -Syu
-    fi
-}
 
 # ==========================================================
 # BARS (hide/show bar & dock)
@@ -517,14 +472,6 @@ cn45_ctrl_main() {
                 show)    bars_show ;;
                 auto|"") bars_auto ;;
                 *)       err "Usage: --bars {hide|show|auto}"; return 1 ;;
-            esac
-            ;;
-
-        --upd)
-            case "$target" in
-                sys)  get_sys_update ;;
-                json) get_sys_json ;;
-                *)    err "Usage: --upd {sys|json}"; return 1 ;;
             esac
             ;;
 
