@@ -11,11 +11,12 @@ _CN45_CTRL_LOADED=1
 
 # shellcheck source=/dev/null
 source "$CN45_LIB_DIR/cn45-run.sh"
+# shellcheck source=/dev/null
+source "$CN45_LIB_DIR/cn45-clean.sh"
 
 # ----------------------------------------------------------
 # Config (all overridable from the environment)
 # ----------------------------------------------------------
-APP_TERM="${APP_TERM:-alacritty}"
 APP_BAR="${APP_BAR:-noctalia}"
 CMD_PANEL="${CN45_CMD_PANEL:-control-center}"   # panel opened by SUPER+C (--cmd)
 GAMEMODE_STATE="$CN45_STATE_DIR/gamemode.state" # read by hypr/configs/gamemode.lua too
@@ -32,15 +33,6 @@ info()    { echo -e "${CYAN}[INFO]${NC} $*"; }
 success() { echo -e "${GREEN}[OK]${NC}   $*"; }
 warn()    { echo -e "${YELLOW}[WARN]${NC} $*"; }
 err()     { echo -e "${RED}[ERR]${NC}  $*" >&2; }
-
-confirm() {
-    echo -ne "${YELLOW}?${NC} $1 (y/N): "
-    local ans
-    read -r ans
-    [[ "$ans" =~ ^[Yy]$ ]]
-}
-
-is_root() { [ "$(id -u)" -eq 0 ]; }
 
 _ctl_notify() { cn45-notify "$1" "" "${2:-2000}"; }
 
@@ -194,11 +186,6 @@ brightness_inc() { noct -m brightness-up; }
 brightness_dec() { noct -m brightness-down; }
 brightness_set() { noct -m brightness-set "${1:?value 1-100}"; }
 
-brightness_get() {
-    cn45-has brightnessctl || { err "brightnessctl not found"; return 1; }
-    brightnessctl -m -c backlight | awk -F, 'NR==1 {gsub("%","",$4); print $4}'
-}
-
 volume_inc()    { noct -m volume-up; }
 volume_dec()    { noct -m volume-down; }
 volume_set()    { noct -m volume-set "${1:?value 1-100}"; }
@@ -206,15 +193,6 @@ volume_toggle() { noct -m volume-mute; }
 mic_inc()       { noct -m mic-volume-up; }
 mic_dec()       { noct -m mic-volume-down; }
 mic_toggle()    { noct -m mic-mute; }
-
-_wpctl_get() { # <wpctl target>; percent, or "muted"
-    local out
-    out="$(wpctl get-volume "$1" 2>/dev/null)" || return 1
-    [[ "$out" == *MUTED* ]] && { echo "muted"; return; }
-    awk '{printf "%d\n", $2 * 100}' <<<"$out"
-}
-volume_get() { _wpctl_get @DEFAULT_AUDIO_SINK@; }
-mic_get()    { _wpctl_get @DEFAULT_AUDIO_SOURCE@; }
 
 # ==========================================================
 # BARS (hide/show bar & dock)
@@ -338,118 +316,6 @@ run_cmd()   { noct -m panel-toggle "$CMD_PANEL"; }
 run_night() { noct -m nightlight-toggle; }
 
 # ==========================================================
-# PACMAN CLEANER
-# ==========================================================
-DRY_RUN=0
-SUDO=""; is_root || SUDO="sudo"
-
-run() { # run a command, or only print it in dry-run mode
-    if (( DRY_RUN )); then info "[dry-run] $*"; else "$@"; fi
-}
-
-fix_pacman_lock() {
-    local lock="/var/lib/pacman/db.lck"
-    if [[ ! -f "$lock" ]]; then
-        success "No pacman DB lock found."
-        return 0
-    fi
-    info "Pacman DB lock detected."
-    if pgrep -x pacman >/dev/null || pgrep -x pamac >/dev/null; then
-        warn "pacman/pamac is still running, it may be working."
-    fi
-    if confirm "Kill pacman/pamac & remove lock?"; then
-        $SUDO pkill -9 -x pacman 2>/dev/null || true
-        $SUDO pkill -9 -x pamac  2>/dev/null || true
-        $SUDO rm -f "$lock"
-        success "Pacman DB lock removed."
-    else
-        info "Skipped."
-    fi
-}
-
-# mode: normal | aggressive | journal | full
-run_cleaner() {
-    local mode="$1" cache="/var/cache/pacman/pkg"
-    local -a orphans
-
-    info "Starting cleaning process (mode: $mode)..."
-    fix_pacman_lock
-
-    case "$mode" in
-        aggressive)
-            info "Removing ALL pacman cache..."
-            run $SUDO pacman -Scc --noconfirm &>/dev/null
-            ;;
-        normal|full)
-            info "Removing cache older than 30 days..."
-            run $SUDO find "$cache" -type f -mtime +30 -delete
-            ;;
-    esac
-
-    if [[ "$mode" != "journal" ]]; then
-        info "Removing orphan packages..."
-        mapfile -t orphans < <(pacman -Qtdq 2>/dev/null)
-        if (( ${#orphans[@]} )); then
-            run $SUDO pacman -Rns --noconfirm "${orphans[@]}" &>/dev/null
-        else
-            info "No orphans found."
-        fi
-    fi
-
-    if [[ "$mode" == "journal" || "$mode" == "full" ]]; then
-        info "Cleaning systemd journal..."
-        run $SUDO journalctl --vacuum-size=200M --vacuum-time=7d &>/dev/null
-    fi
-
-    info "Verifying package integrity..."
-    pacman -Qkq 2>/dev/null | head -n 20 || true
-
-    success "Cleaning completed!"
-    echo -e "Pacman log: ${CYAN}/var/log/pacman.log${NC}"
-}
-
-run_optimize_inner() {
-    local option
-    while true; do
-        clear
-        echo -e "${GREEN}=== PACMAN MAINTENANCE TOOL ===${NC}\n"
-        echo "1) Dry-run (show what full clean would do)"
-        echo "2) Normal clean (cache > 30 days + orphans)"
-        echo "3) Aggressive clean (remove ALL pacman cache)"
-        echo "4) Clean systemd journal"
-        echo "5) Full clean (all features)"
-        echo "6) Fix pacman DB lock"
-        echo "0) Exit"
-        echo ""
-        echo -n "Choose an option: "
-        read -r option
-
-        case "$option" in
-            0|"") return 0 ;;
-            1) DRY_RUN=1; run_cleaner full; DRY_RUN=0 ;;
-            2) run_cleaner normal ;;
-            3) if confirm "Delete ALL pacman cache?"; then run_cleaner aggressive; fi ;;
-            4) run_cleaner journal ;;
-            5) if confirm "Run full clean?"; then run_cleaner full; fi ;;
-            6) fix_pacman_lock ;;
-            *) warn "Invalid option." ;;
-        esac
-
-        echo ""
-        read -rp "Press ENTER to return to the menu..."
-    done
-}
-
-# Open the menu in a terminal (toggle: close it when it is already open)
-run_optimize() {
-    if pgrep -x "$APP_TERM" >/dev/null; then
-        cn45-kill --app "$APP_TERM"
-    else
-        _cn45_launch -s a "$APP_TERM" -e "$PREFIX" ctrl --optimize-inner
-    fi
-}
-
-# ==========================================================
 # DISPATCHER (called by bin/cn45 ctrl)
 # ==========================================================
 cn45_ctrl_main() {
@@ -479,9 +345,8 @@ cn45_ctrl_main() {
             case "$target" in
                 inc)     brightness_inc ;;
                 dec)     brightness_dec ;;
-                get|"")  brightness_get ;;
                 set)     brightness_set "${3:-}" ;;
-                *)       err "Usage: --brightness {inc|dec|get|set <value>}"; return 1 ;;
+                *)       err "Usage: --brightness {inc|dec|set <value>}"; return 1 ;;
             esac
             ;;
 
@@ -494,9 +359,7 @@ cn45_ctrl_main() {
                 mic-inc)                 mic_inc ;;
                 mic-dec)                 mic_dec ;;
                 mic-toggle|toggle-mic)   mic_toggle ;;
-                get|"")                  volume_get ;;
-                get-mic)                 mic_get ;;
-                *) err "Usage: --volume {inc|dec|toggle|set <value>|mic-inc|mic-dec|mic-toggle|get|get-mic}"; return 1 ;;
+                *) err "Usage: --volume {inc|dec|toggle|set <value>|mic-inc|mic-dec|mic-toggle}"; return 1 ;;
             esac
             ;;
 
