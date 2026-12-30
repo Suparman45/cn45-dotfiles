@@ -115,7 +115,7 @@ cn45_doctor_main() {
 
     _d_head "Apps (optional)"
     for c in "${CN45_TERM:-kitty}" "${CN45_BROWSER:-firefox}" "${CN45_EDITOR_GUI:-kate}" \
-             "${CN45_FILEMAN:-thunar}" "${CN45_MAIL:-thunderbird}" "${APP_TERM:-alacritty}" micro; do
+             "${CN45_FILEMAN:-luciole}" "${CN45_MAIL:-thunderbird}" "${APP_TERM:-alacritty}" micro; do
         _d_cmd optional "$c" "launcher target"
     done
 
